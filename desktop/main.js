@@ -5,14 +5,21 @@ const path = require("path");
 const { autoUpdater } = require("electron-updater");
 const URL_APP = "https://drazzurr.github.io/character-ledger/";
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+/* smoother drawing: use the graphics card for painting and scrolling */
+app.commandLine.appendSwitch("enable-gpu-rasterization");
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+app.commandLine.appendSwitch("enable-zero-copy");
+app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization");
 let win;
 function make() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 420, minHeight: 600,
-    backgroundColor: "#e8edeb", title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
+    backgroundColor: "#e8edeb", show: false, title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   });
   Menu.setApplicationMenu(null);
+  win.once("ready-to-show", () => win.show());
+  setTimeout(() => { if (win && !win.isVisible()) win.show(); }, 4000);
   win.loadURL(URL_APP);
   /* anything that is not the app opens in the normal browser */
   const inApp = u => u.startsWith(URL_APP) || u.startsWith("blob:") || u.startsWith("data:");
