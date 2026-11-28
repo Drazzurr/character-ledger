@@ -2038,6 +2038,9 @@ html,body{overscroll-behavior-y:none}
       <p>Keep your phone and computer matching, bring characters in from other tools, or save a backup file.</p>
       <div class="btns"><button class="btn" type="button" data-act="sync-open">Open Import/Sync</button></div>
     </section>
+    <section id="artSec"><h3>Portrait Studio</h3>
+      <p class="hint" style="margin:0 0 10px">Optional extra. Writes picture prompts from your characters and draws class emblems for portraits. Turn it off to remove its buttons everywhere; your characters are never changed.</p>
+      <div class="btns"><button class="btn" type="button" id="artTog">Turn off</button></div></section>
     <section id="kbSec"><h3>Keyboard shortcuts (computer)</h3>
       <p class="hint" style="margin:0">Press these when you are not typing in a box. <b>/</b> search characters, <b>N</b> new character, <b>H</b> characters list, <b>L</b> Library, <b>I</b> Sync and import, <b>S</b> settings, <b>1</b> to <b>5</b> sheet tabs, <b>?</b> this list, <b>Esc</b> close a window.</p></section>
     <section id="updSec"><h3>App updates</h3>
@@ -11440,6 +11443,7 @@ window.LedgerApp={
   esc,num,ico,subOf,hpPct,isPf,isDh,acOf,speedOf,campName,AVC,uid,
   sys:c=>isPf(c)?"PF2e":isDh(c)?"Daggerheart":c.rules==="2024"?"D&D 5.5e":"D&D 5e",
   portrait:id=>PORT[id]||"",
+  setPortrait(id,d){if(!S.characters.some(c=>c.id===id))return false;if(d)PORT[id]=d;else delete PORT[id];const ok=savePort();render();return ok},
   cloud:()=>({on:!!CL,busy:clBusy,err:clErr,last:clLast,dirty:!!dirty,online:navigator.onLine!==false}),
   libCounts:()=>({classes:(LIB.classes||[]).length,spells:(LIB.spells||[]).length,items:(LIB.items||[]).length,text:(LIB.sections||[]).length,dh:(LIB.dh||[]).length,books:Object.keys(LIB.packs||{}).length}),
   render,
@@ -11478,6 +11482,19 @@ window.LedgerApp={
     }
   }
   load(); mq.addEventListener&&mq.addEventListener("change",load);
+  /* Portrait Studio on/off (Settings). The studio itself is art.js. */
+  function artOn(){try{return (JSON.parse(localStorage.getItem("character-ledger-art-v1")||"{}")||{}).on!==false}catch(e){return true}}
+  function artSet(v){try{const o=JSON.parse(localStorage.getItem("character-ledger-art-v1")||"{}")||{};o.on=v;localStorage.setItem("character-ledger-art-v1",JSON.stringify(o))}catch(e){}}
+  function artPaint(){const b=document.getElementById("artTog");if(b)b.textContent=artOn()?"Turn off":"Turn on"}
+  document.addEventListener("click",e=>{
+    if(!(e.target.closest&&e.target.closest("#artTog")))return;
+    const v=!artOn(); artSet(v); artPaint();
+    if(!v){window.LedgerArt&&window.LedgerArt.off()}
+    else if(window.LedgerArt)window.LedgerArt.on(); else add("script",{src:"art.js"});
+  });
+  artPaint();
+  /* Portrait Studio: optional, loaded after the app is up, and gone entirely when turned off or when art.js is deleted */
+  try{if((JSON.parse(localStorage.getItem("character-ledger-art-v1")||"{}")||{}).on!==false){const go=()=>add("script",{src:"art.js"});(window.requestIdleCallback||setTimeout)(go,{timeout:2500})}}catch(e){}
 })();
 
 render(); setStatus();
