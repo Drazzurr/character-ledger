@@ -271,3 +271,7 @@ body.desk .grid{gap:16px}
 
 #ddrop{position:fixed;inset:var(--topH) 0 var(--statH) 0;z-index:75;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 78%,transparent);border:2px dashed var(--accent);color:var(--ink);font:600 22px/1 var(--display);pointer-events:none}
 .dhp{gap:6px!important}.dhp .btn{padding:0 8px;min-width:0}
+
+.clqr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#clQrBox{background:#fff;border-radius:10px;padding:6px;width:260px;min-height:260px;color:#111;display:flex;align-items:center;justify-content:center}
+#clQrBox svg{width:100%;height:auto;display:block}

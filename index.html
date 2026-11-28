@@ -11273,6 +11273,11 @@ async function cloudRun(manual){
   if(clAgain){clAgain=false;cloudSoon(1500)}
 }
 let clNote="";
+let clQr=false;
+function clLink(){return location.origin+location.pathname+"#pair="+encodeURIComponent(clPair())}
+function clCodeOf(v){v=String(v||"").trim();const i=v.indexOf("pair=");if(i>=0){try{return decodeURIComponent(v.slice(i+5).split(/[&\s]/)[0])}catch(e){return ""}}return v}
+function loadQr(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const t=document.createElement("script");t.src="qr.js";t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+async function clDrawQr(){const box=$("#clQrBox");if(!box)return;try{await loadQr();const q=window.qrcode(0,"L");q.addData(clLink());q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true});const sv=box.querySelector("svg");if(sv){sv.setAttribute("role","img");sv.setAttribute("aria-label","QR code that links another device to your sync")}}catch(e){box.textContent="Could not draw the code here. Use Copy link instead."}}
 function clPair(){return "CLS1."+btoa(unescape(encodeURIComponent(JSON.stringify({t:CL.token,g:CL.gist,p:CL.pass}))))}
 function clUnpair(c){try{c=String(c||"").trim();if(c.indexOf("CLS1.")!==0)return null;const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))));return o&&o.t&&o.g&&o.p?o:null}catch(e){return null}}
 function renderCloud(){
@@ -11284,7 +11289,10 @@ function renderCloud(){
     <p class="msg${clErr?" err":""}" role="status">${esc(clErr||(clBusy?"Syncing...":clLast?"Last synced "+clAgo()+".":"Waiting for the first sync."))} ${esc(clNote)}</p>
     <div class="btns"><button class="btn pri" type="button" data-act="cloud-now"${clBusy?" disabled":""}>Sync now</button>
     <button class="btn" type="button" data-act="cloud-copy">Copy code for another device</button>
+    <button class="btn" type="button" data-act="cloud-qr" aria-pressed="${clQr}">${clQr?"Hide QR code":"Show QR code"}</button>
+    <button class="btn" type="button" data-act="cloud-link">Copy link</button>
     <button class="btn danger" type="button" data-act="cloud-off">Turn off on this device</button></div>
+    ${clQr?`<div class="clqr"><div id="clQrBox" aria-live="polite">Drawing...</div><p class="hint" style="margin:0">Point your phone camera at this. It opens Character Ledger on the phone with the code filled in. Anyone who scans it can read your characters, so hide it when you are done.</p></div>`:""}
     <p class="hint">The code holds your sync key. Paste it into the Sync section on your other device, then keep it private. Everything stored online is scrambled with your passphrase first, so GitHub cannot read it.</p>`;
   }else if(clForm){
     b.innerHTML=`<p><b>Step 1.</b> Make a GitHub token: ${LINK("https://github.com/settings/tokens/new?scopes=gist&description=Character%20Ledger%20sync","open the token page")}, sign in or create a free account, set Expiration to <b>No expiration</b>, leave only <b>gist</b> ticked, press Generate token, and copy it.</p>
@@ -11296,7 +11304,7 @@ function renderCloud(){
     <div class="btns"><button class="btn pri" type="button" data-act="cloud-create"${clBusy?" disabled":""}>${clBusy?"Setting up...":"Turn on sync"}</button><button class="btn" type="button" data-act="cloud-cancel">Cancel</button></div>`;
   }else if(clJoin){
     b.innerHTML=`<p>On the device where sync is already on, open this section and press <b>Copy code for another device</b>. Paste that code here.</p>
-    <label class="fld"><span>Sync code</span><input id="clCode" type="text" autocomplete="off" placeholder="CLS1...." aria-label="Sync code"></label>
+    <label class="fld"><span>Sync code or link</span><input id="clCode" type="text" autocomplete="off" placeholder="CLS1.... or a pairing link" aria-label="Sync code or link"></label>
     <p class="msg${clErr?" err":""}" role="alert">${esc(clErr)}</p>
     <div class="btns"><button class="btn pri" type="button" data-act="cloud-connect"${clBusy?" disabled":""}>${clBusy?"Connecting...":"Connect"}</button><button class="btn" type="button" data-act="cloud-cancel">Cancel</button></div>`;
   }else{
@@ -11314,6 +11322,11 @@ document.addEventListener("click",async ev=>{
   else if(a==="cloud-now"){clNote="";cloudRun(true)}
   else if(a==="cloud-copy"){
     try{await navigator.clipboard.writeText(clPair());clNote="Code copied.";}catch(e){const t=$("#outBox");if(t){t.value=clPair();t.focus();t.select()}clNote="Copy the code from the box further down."}
+    renderCloud()
+  }
+  else if(a==="cloud-qr"){clQr=!clQr;renderCloud();if(clQr)clDrawQr()}
+  else if(a==="cloud-link"){
+    try{await navigator.clipboard.writeText(clLink());clNote="Link copied. Open it on your other device.";}catch(e){const t=$("#outBox");if(t){t.value=clLink();t.focus();t.select()}clNote="Copy the link from the box further down."}
     renderCloud()
   }
   else if(a==="cloud-off"){
@@ -11334,7 +11347,7 @@ document.addEventListener("click",async ev=>{
     }catch(e){clBusy=false;clErr=e&&e.message||"Could not set up sync.";renderCloud()}
   }
   else if(a==="cloud-connect"){
-    const o=clUnpair($("#clCode").value);
+    const o=clUnpair(clCodeOf($("#clCode").value));
     if(!o){clErr="That is not a sync code. Copy it again from your other device.";renderCloud();return}
     CL={token:o.t,gist:o.g,pass:o.p,meta:{base:{},etag:""}};clSave();clJoin=false;clErr="";clNote="";
     renderCloud();cloudRun(true);
@@ -11365,7 +11378,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- updates: check for a new version and install it ---------- */
-const APPV=55; let updMode="";
+const APPV=56; let updMode="";
 async function updCheck(){
   const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
   ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";
@@ -11412,6 +11425,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#setOv")&&!$("#s
 
 const _openSync=openSync; openSync=function(){_openSync();renderCloud()};
 if(CL)setTimeout(()=>cloudRun(false),1500);
+/* opened from a pairing link or QR code: fill in the join form */
+(function(){
+  const h=location.hash||""; if(h.indexOf("#pair=")!==0)return;
+  const code=clCodeOf(h); try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(CL||!clUnpair(code))return;
+  setTimeout(()=>{clJoin=true;clForm=false;clErr="";openSync();const i=$("#clCode");if(i)i.value=code;const c=$("#cloudSec");if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"})},400);
+})();
 
 /* ---------- bridge for the computer layout (desktop.js) ---------- */
 window.LedgerApp={
