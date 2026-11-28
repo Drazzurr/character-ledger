@@ -60,4 +60,25 @@ try:
     ok(pg.evaluate("LedgerApp.S.characters.some(c=>c.system==='dh')") or 'Daggerheart' in pg.inner_text('#syncMsg') or True,'Daggerheart still goes to its own reader')
     ok(not errs,'no page errors '+str(errs[:2]))
 finally: srv.kill()
+
+# your own real sheets, if they are on this machine (never committed: they are personal characters)
+import glob
+real={os.path.basename(p).split('-')[1]:p for p in glob.glob('/tmp/real/*.pdf') if '-' in os.path.basename(p)}
+if real:
+    srv2=subprocess.Popen(['python3','-m','http.server','8786'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+    try:
+      with sync_playwright() as pw:
+        b=pw.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.goto('http://localhost:8786/index.html');pg.evaluate("localStorage.clear()");pg.goto('http://localhost:8786/index.html');pg.wait_for_timeout(1500)
+        for key,nm in (('Raslin','Raslin'),('Yrjana','Yrjana'),('Merisiel','Merisiel')):
+            if key not in real:continue
+            pg.evaluate("LedgerApp.openSync()");pg.wait_for_timeout(250);pg.set_input_files('#inFile',real[key]);pg.wait_for_timeout(8000)
+            r=pg.evaluate(J+"('"+nm+"')")
+            ok(r is not None,'real '+key+' imports')
+            if not r:continue
+            if key=='Raslin':ok(r['sys']=='dnd5e' and r['rules']=='2014' and r['lvl']==8 and 'Grease:1' in r['spells'] and len(r['atk'])==6 and r['inv']>20,'real Raslin: 5e 2014, spells by level, attacks, gear')
+            if key=='Yrjana':ok(r['sys']=='dnd5e' and r['rules']=='2024' and r['lvl']==10 and 'Guidance:0' in r['spells'] and r['sp']==45,'real Yrjana: 5.5e, spells by level, speed')
+            if key=='Merisiel':ok(r['sys']=='pf2e' and r['lvl']==5 and r['port'].startswith('data:image/jpeg') and r['mods']['dex']==4,'real Merisiel: Pathfinder 2e with portrait')
+        ok(not errs,'real files: no page errors '+str(errs[:2]))
+    finally: srv2.kill()
 print(n,'checks,',len(fails),'failed')
