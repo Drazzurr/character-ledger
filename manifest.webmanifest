@@ -5,7 +5,9 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait",
+ "id": "./",
+ "display_override": ["standalone", "minimal-ui"],
+ "categories": ["games", "utilities"],
  "background_color": "#e8edeb",
  "theme_color": "#0d6a5e",
  "icons": [

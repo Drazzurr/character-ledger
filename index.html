@@ -420,6 +420,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 .wrap{max-width:1080px;margin:0 auto;position:relative;z-index:1}
+@media (min-width:1400px){.wrap{max-width:1240px}}
 #app{animation:viewIn .18s ease-out}
 @keyframes viewIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app{animation:none}*{transition:none!important}}
@@ -2011,6 +2012,8 @@ html,body{overscroll-behavior-y:none}
       <textarea id="outBox" readonly placeholder="Exported text appears here" aria-label="Exported JSON"></textarea>
       <p>Large characters can be too big to copy on a phone, so use the Save buttons to get a file instead. A full backup holds every campaign, character and your Library, and can be imported back into Ledger on any device. The Roll20 option writes basic stats using the D&amp;D 5e Roll20 sheet's attribute names; check the character in Roll20 afterwards to confirm the fields landed where you expect.</p>
     </section>
+    <section id="kbSec"><h3>Keyboard shortcuts (computer)</h3>
+      <p class="hint" style="margin:0">Press these when you are not typing in a box. <b>/</b> search characters, <b>N</b> new character, <b>H</b> characters list, <b>L</b> Library, <b>I</b> Sync and import, <b>T</b> themes, <b>1</b> to <b>5</b> sheet tabs, <b>?</b> this list, <b>Esc</b> close a window.</p></section>
     <section><h3>Storage on this device</h3>
       <p id="stoNote">Checking...</p><div class="btns" id="stoBtn"></div>
       <p class="hint" style="margin:0">Your characters save automatically as you type, in two places on this device. If the browser ever loses one copy, the app restores it from the other.</p></section>
@@ -11301,6 +11304,26 @@ document.addEventListener("click",async ev=>{
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CL)cloudSoon(800)});
 window.addEventListener("online",()=>{if(CL)cloudSoon(1000)});
 setInterval(()=>{if(CL&&!document.hidden)cloudRun(false)},60000);
+/* ---------- keyboard shortcuts (for the computer version) ---------- */
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
+  const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;
+  if([...document.querySelectorAll(".ov")].some(o=>!o.hidden&&o.offsetParent!==null&&getComputedStyle(o).display!=="none"))return;
+  const click=sel=>{const b=[...document.querySelectorAll(sel)].find(x=>x.getBoundingClientRect().width>0&&!x.disabled);if(b){b.click();return true}return false};
+  const k=e.key;
+  if(k==="/"){if(ui.view==="home"){e.preventDefault();if(!ui.hs)click('[data-act="hsearch"]');setTimeout(()=>{const q=$("#hq");if(q)q.focus()},30)}}
+  else if(k==="n"||k==="N"){if(ui.view==="home"){e.preventDefault();click('[data-act="new-char"]')}}
+  else if(k==="h"||k==="H"){e.preventDefault();if(ui.view==="sheet")click('[data-act="back"]');else click('[data-act="nav-home"]')}
+  else if(k==="l"||k==="L"){if(ui.view==="home"){e.preventDefault();click('[data-act="lib-open"]')}}
+  else if(k==="i"||k==="I"){if(ui.view==="home"){e.preventDefault();click('[data-act="sync-open"]')}}
+  else if(k==="t"||k==="T"){if(ui.view==="home"){e.preventDefault();click('[data-act="theme-open"]')}}
+  else if(k==="?"){e.preventDefault();if(ui.view==="home")click('[data-act="sync-open"]');setTimeout(()=>{const k2=$("#kbSec");if(k2&&!$("#syncOv").hidden)k2.scrollIntoView({block:"center"})},60)}
+  else if(/^[1-5]$/.test(k)&&ui.view==="sheet"){
+    const seen=new Set(),tabs=[...document.querySelectorAll('[data-act="tab"]')].filter(x=>x.getBoundingClientRect().width>0&&!seen.has(x.dataset.tab)&&seen.add(x.dataset.tab));
+    const t=tabs[+k-1]; if(t){e.preventDefault();t.click()}
+  }
+});
+
 const _openSync=openSync; openSync=function(){_openSync();renderCloud()};
 if(CL)setTimeout(()=>cloudRun(false),1500);
 
