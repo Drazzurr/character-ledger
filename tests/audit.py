@@ -29,7 +29,7 @@ def make_all(pg):
 try:
   with sync_playwright() as pw:
     b=pw.chromium.launch()
-    for vp in ({'width':412,'height':915},{'width':1440,'height':900}):
+    for vp in ({'width':412,'height':915},{'width':900,'height':900}):
         tag='%dpx'%vp['width']
         ctx=b.new_context(viewport=vp);pg=ctx.new_page();errs=[];watch(pg,errs)
         pg.goto(URL);pg.wait_for_timeout(700)
@@ -89,13 +89,13 @@ try:
     ctx.close()
     # damaged saved data must not stop the app starting
     for label,raw in [('not json','{{{'),('wrong shape','{"characters":"x"}'),('null','null'),('chars null','{"characters":[null,5,"a"],"campaigns":null}'),('empty char','{"characters":[{}],"campaigns":[]}'),('huge level','{"characters":[{"id":"a","name":"X","level":9999999,"abilities":{"str":"abc"}}],"campaigns":[]}')]:
-        ctx=b.new_context();pg=ctx.new_page();errs=[];watch(pg,errs)
+        ctx=b.new_context(viewport={'width':900,'height':900});pg=ctx.new_page();errs=[];watch(pg,errs)
         pg.goto(URL);pg.evaluate("r=>localStorage.setItem('character-ledger-v1',r)",raw);pg.reload();pg.wait_for_timeout(700)
         ok('LEDGER' in pg.inner_text('body') or 'Ledger' in pg.inner_text('body'),'damaged data ('+label+') left a blank app')
         ok(not [e for e in errs if 'pageerror' in e],'damaged data ('+label+') '+str(errs[:1]))
         ctx.close()
     # offline: second visit must open with the network off
-    ctx=b.new_context();pg=ctx.new_page();pg.goto(URL);pg.wait_for_timeout(2500)
+    ctx=b.new_context(viewport={'width':900,'height':900});pg=ctx.new_page();pg.goto(URL);pg.wait_for_timeout(2500)
     pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready");pg.wait_for_timeout(1500)
     ctx.set_offline(True);pg.reload();pg.wait_for_timeout(1200)
     ok('Characters' in pg.inner_text('body') or 'LEDGER' in pg.inner_text('body'),'did not open offline')

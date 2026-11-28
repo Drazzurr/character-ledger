@@ -62,7 +62,7 @@ def syncnow(pg):
 try:
   with sync_playwright() as pw:
     b=pw.chromium.launch()
-    ca,A,ea=mk(b,{'width':412,'height':915},'phone'); cb,B,eb=mk(b,{'width':1440,'height':900},'pc')
+    ca,A,ea=mk(b,{'width':412,'height':915},'phone'); cb,B,eb=mk(b,{'width':900,'height':900},'pc')
     A.add_init_script("if(!localStorage.getItem('character-ledger-lib-v1'))localStorage.setItem('character-ledger-lib-v1',JSON.stringify({classes:[],spells:[{id:'hb1',name:'Phone Fireball',level:3,school:'Evocation',desc:'boom'}],items:[],sections:[],dh:[],packs:{},updated:5}))")
     make_char(A,'2024'); make_char(A,'dh')
     ca_chars=chars(A); ok(len(ca_chars)==2,'phone has 2 characters '+str(ca_chars))
