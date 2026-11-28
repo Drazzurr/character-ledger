@@ -8,7 +8,7 @@ def ok(c,m):
     global n;n+=1
     if not c:fails.append(m);print('FAIL',m)
 def vis(pg,sel):return pg.evaluate("s=>[...document.querySelectorAll(s)].some(e=>e.getBoundingClientRect().width>0&&getComputedStyle(e).visibility!=='hidden')",sel)
-def loc(pg):return pg.evaluate("document.querySelector('.dtab[aria-selected=\"true\"]')&&document.querySelector('.dtab[aria-selected=\"true\"]').dataset.tab")
+def loc(pg):return pg.evaluate("(()=>{const e=document.querySelector('#dnav [aria-current=\"page\"]');const t=document.querySelector('.dtab[aria-selected=\"true\"]');return t?t.dataset.tab:(e?e.dataset.d.replace('go:',''):null)})()")
 def fresh(pg):
     pg.goto(U);pg.evaluate("localStorage.clear()");pg.goto(U);pg.wait_for_timeout(900)
 try:
@@ -18,7 +18,8 @@ try:
     for w,h in ((1280,720),(1920,1080),(2560,1300)):
         pg=b.new_page(viewport={'width':w,'height':h});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         fresh(pg)
-        ok(vis(pg,'#dtop')and vis(pg,'#dnav')and vis(pg,'#dtabs')and vis(pg,'#dstat'),'%d shell parts visible'%w)
+        ok(vis(pg,'#dtop')and vis(pg,'#dnav')and vis(pg,'#dstat'),'%d shell parts visible'%w)
+        ok(not vis(pg,'#dtabs'),'%d no tab strip until a character is open'%w)
         ok(not vis(pg,'#bnav'),'%d phone bottom bar hidden'%w)
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'%d sideways scroll'%w)
         ok(loc(pg)=='dash','%d starts on dashboard'%w)
@@ -51,6 +52,7 @@ try:
     ok(pg.evaluate("LedgerApp.ui.view")=='home','single click does not open the sheet')
     pg.dblclick('#app .card');pg.wait_for_timeout(700)
     ok(pg.evaluate("LedgerApp.ui.view")=='sheet' and str(loc(pg)).startswith('c:'),'double click opens the sheet in a tab')
+    ok(vis(pg,'#dtabs'),'tab strip appears for an open character')
     pg.keyboard.press('3');pg.wait_for_timeout(400)
     cur=pg.evaluate("(()=>{const e=[...document.querySelectorAll('#top [data-act=\"tab\"][aria-current=\"page\"]')].find(e=>e.getBoundingClientRect().width>0);return e&&e.dataset.tab})()")
     ok(cur is not None,'number key switches sheet section (%s)'%cur)

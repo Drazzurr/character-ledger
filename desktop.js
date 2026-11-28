@@ -122,14 +122,13 @@ function settle(quiet){
   refresh();
 }
 function nav(d){const n=hi+d;if(n<0||n>=hist.length)return;hi=n;go(hist[hi],true)}
-function ensureTab(l){if(!P.tabs.some(t=>t.k===l))P.tabs.push({k:l});sortTabs();savePrefs()}
-function sortTabs(){P.tabs=P.tabs.filter((t,i,a)=>a.findIndex(u=>u.k===t.k)===i);P.tabs=P.tabs.filter(t=>t.k.indexOf("c:")!==0||byId(t.k.slice(2)));P.tabs=P.tabs.filter(t=>t.pin).concat(P.tabs.filter(t=>!t.pin))}
+function ensureTab(l){if(l.indexOf("c:")!==0)return;if(!P.tabs.some(t=>t.k===l))P.tabs.push({k:l});sortTabs();savePrefs()}
+function sortTabs(){P.tabs=P.tabs.filter((t,i,a)=>t.k.indexOf("c:")===0&&a.findIndex(u=>u.k===t.k)===i);P.tabs=P.tabs.filter(t=>t.k.indexOf("c:")!==0||byId(t.k.slice(2)));P.tabs=P.tabs.filter(t=>t.pin).concat(P.tabs.filter(t=>!t.pin))}
 function closeTab(k){
   const i=P.tabs.findIndex(t=>t.k===k); if(i<0)return;
   P.tabs.splice(i,1);
-  if(!P.tabs.length)P.tabs.push({k:"dash"});
   savePrefs();
-  if(k===loc){const n=P.tabs[Math.min(i,P.tabs.length-1)];go(n.k)}else refresh();
+  if(k===loc){const n=P.tabs[Math.min(i,P.tabs.length-1)];go(n?n.k:"chars")}else refresh();
 }
 function tabTitle(k){
   if(k.indexOf("c:")===0){const c=byId(k.slice(2));return c?(c.name||"Unnamed"):"Character"}
@@ -141,7 +140,7 @@ function tabsHTML(){
     return `<div class="dtab" role="tab" tabindex="${sel?0:-1}" aria-selected="${sel}" draggable="true" data-tab="${esc(t.k)}">
       ${svg(ic,"sm")}<span class="dt">${esc(tabTitle(t.k))}</span>
       ${t.pin?`<span class="dpin" title="Pinned">${svg("pin","sm")}</span>`:`<button class="dx" type="button" tabindex="-1" data-close="${esc(t.k)}" aria-label="Close ${esc(tabTitle(t.k))}">${svg("x","sm")}</button>`}</div>`;
-  }).join("")+`<button class="dbtn icon dtabadd" type="button" data-d="newtab" title="New tab (Ctrl+K)" aria-label="Open a page or character">${svg("plus","sm")}</button>`;
+  }).join("")+(P.tabs.length?`<button class="dbtn icon dtabadd" type="button" data-d="newtab" title="Open another character (Ctrl+K)" aria-label="Open another character">${svg("plus","sm")}</button>`:"");
 }
 
 /* ---------- sync chip ---------- */
@@ -295,6 +294,7 @@ function draw(){
   renderTop();renderNav();renderInsp();renderStat();
   const wrap=$(".wrap"); if(wrap)wrap.dataset.loc=loc;
   body.dataset.view=loc;
+  body.classList.toggle("notabs",!P.tabs.length);
   titleBar();
   const ptr=$('.dtab[aria-selected="true"]'); if(ptr&&!keep)ptr.scrollIntoView({block:"nearest",inline:"nearest"});
 }
@@ -684,8 +684,7 @@ setInterval(()=>{if(built&&!document.hidden){renderTop();renderStat()}},30000);
 function init(){
   if(built)return;
   build();
-  if(!Array.isArray(P.tabs)||!P.tabs.length)P.tabs=[{k:"dash",pin:true},{k:"chars"}];
-  if(!P.tabs.some(t=>t.k==="dash"))P.tabs.unshift({k:"dash"});
+  if(!Array.isArray(P.tabs))P.tabs=[];
   sortTabs();
   const kb=$("#kbSec p");
   if(kb)kb.innerHTML="Press these when you are not typing in a box. <b>Ctrl+K</b> search anything, <b>/</b> search characters, <b>N</b> new character, <b>D</b> dashboard, <b>H</b> characters, <b>L</b> Library, <b>I</b> import and sync, <b>S</b> settings, <b>Ctrl+B</b> sidebar, <b>Ctrl+.</b> inspector, <b>Alt+Left/Right</b> back and forward, <b>Ctrl+W</b> close tab, <b>Ctrl+PageUp/PageDown</b> switch tab, <b>1</b> to <b>5</b> sheet sections, <b>?</b> this list.";
