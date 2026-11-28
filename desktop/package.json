@@ -16,6 +16,7 @@
     "productName": "Character Ledger",
     "files": [
       "main.js",
+      "preload.js",
       "icon.png"
     ],
     "win": {

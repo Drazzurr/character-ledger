@@ -522,7 +522,7 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 .ibtn{width:44px;height:44px;border-radius:22px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;color:var(--ink)}
 .ibtn:hover,.ibtn:focus-visible{background:var(--panel2)}
 .ibtn.solid{background:var(--panel2)}
-.ibtn svg,.bnav svg,.fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn svg,.bnav svg,.fab svg,.dside svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vitals{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:8px;max-width:1080px;margin:8px auto 0}
 .vit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 4px;min-width:0;font:inherit;color:inherit}
 .vit>span:first-child{font:700 10.5px/1 var(--body);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
@@ -533,6 +533,40 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 .vit .hpbar{height:5px}
 
 /* ---------- bottom navigation ---------- */
+/* ---------- computer layout: a side panel with your characters and the main sections, and the sheet filling the rest ---------- */
+.dside{display:none}
+@media screen and (min-width:1000px){
+  body{padding-left:calc(280px + 28px);padding-right:28px;padding-block:0 48px}
+  .bnav,.fab{display:none!important}
+  .wrap{max-width:1500px;margin:0}
+  .top{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}
+  .dside{display:flex;flex-direction:column;gap:14px;position:fixed;left:0;top:0;bottom:0;width:280px;z-index:13;overflow-y:auto;overscroll-behavior:contain;
+    background:var(--bg2);border-right:1px solid var(--line);padding:20px 14px 16px}
+  .dbrand{display:flex;align-items:center;gap:10px;padding:2px 8px 6px;font:700 20px/1 var(--display);letter-spacing:.02em;color:var(--ink)}
+  .dbrand svg{color:var(--accent)}
+  .dnav{display:flex;flex-direction:column;gap:2px}
+  .dn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--muted);font:600 14.5px/1.2 var(--body);padding:10px 12px;border-radius:12px;cursor:pointer}
+  .dn svg{flex:none}
+  .dn:hover{background:var(--panel2);color:var(--ink)}
+  .dn[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+  .dn[aria-current="page"] svg{color:var(--accent)}
+  .dnew{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 14.5px/1 var(--body);padding:12px;cursor:pointer}
+  .dh{font:700 11.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:6px 12px 0}
+  .dlist{display:flex;flex-direction:column;gap:2px}
+  .dchar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:12px;cursor:pointer;min-width:0}
+  .dchar:hover{background:var(--panel2)}
+  .dchar[aria-current="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+  .dav{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12.5px/1 var(--body);color:#fff}
+  .dtx{display:flex;flex-direction:column;min-width:0;gap:2px}
+  .dtx b{font:600 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dtx small{font:500 12px/1.2 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dfoot{margin-top:auto;padding:8px 12px 0;font:500 12px/1.4 var(--body);color:var(--muted)}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+  .top .brand-box{display:none}
+  .top [data-act="back"]{display:none}
+}
+@media print{.dside{display:none!important}}
+
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--bg2);border-top:1px solid var(--line);
   padding:6px max(4px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
 .bnav-in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
@@ -1961,6 +1995,7 @@ html,body{overscroll-behavior-y:none}
 <div id="bgLayer" aria-hidden="true" hidden></div>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <div class="orn" id="orn" aria-hidden="true"></div>
+<aside class="dside" id="dside" aria-label="Main"></aside>
 <div class="wrap">
   <header class="top" id="top"></header>
   <main id="app"></main>
@@ -2014,6 +2049,9 @@ html,body{overscroll-behavior-y:none}
     </section>
     <section id="kbSec"><h3>Keyboard shortcuts (computer)</h3>
       <p class="hint" style="margin:0">Press these when you are not typing in a box. <b>/</b> search characters, <b>N</b> new character, <b>H</b> characters list, <b>L</b> Library, <b>I</b> Sync and import, <b>T</b> themes, <b>1</b> to <b>5</b> sheet tabs, <b>?</b> this list, <b>Esc</b> close a window.</p></section>
+    <section id="updSec"><h3>App updates</h3>
+      <p id="updInfo" role="status">Character Ledger updates itself, and you can check for a new version at any time.</p>
+      <div class="btns"><button class="btn pri" type="button" data-act="upd-check" id="updCheck">Check for updates</button><button class="btn" type="button" data-act="upd-apply" id="updApply" hidden>Install update</button></div></section>
     <section><h3>Storage on this device</h3>
       <p id="stoNote">Checking...</p><div class="btns" id="stoBtn"></div>
       <p class="hint" style="margin:0">Your characters save automatically as you type, in two places on this device. If the browser ever loses one copy, the app restores it from the other.</p></section>
@@ -3320,7 +3358,7 @@ function save(){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   mirror(); setStatus();
   clearTimeout(saveTimer); saveTimer=setTimeout(pushDb,700);
-  try{cloudSoon()}catch(e){}
+  try{cloudSoon();sideSoon()}catch(e){}
 }
 async function pushDb(){
   if(!dbDoc){dirty=false;setStatus();return}
@@ -3385,7 +3423,7 @@ function navHTML(items,curId){
 }
 function setChrome(top,nav,fab){
   document.documentElement.dataset.view=String(nav).indexOf('data-tab=')>=0?"sheet":"home";
-  $("#top").innerHTML=top; $("#bnav").innerHTML=nav;
+  $("#top").innerHTML=top; $("#bnav").innerHTML=nav; try{renderSide()}catch(e){}
   const f=$("#fab"); f.innerHTML=fab||""; f.hidden=!fab;
 }
 const HOMENAV=[["home","Characters","users","nav-home"],["lib","Library","book","lib-open"],["sync","Import/Sync","swap","sync-open"],["theme","Themes","palette","theme-open"]];
@@ -11323,6 +11361,64 @@ document.addEventListener("keydown",e=>{
     const t=tabs[+k-1]; if(t){e.preventDefault();t.click()}
   }
 });
+
+/* ---------- computer layout: side panel ---------- */
+let sideT=null;
+function renderSide(){
+  const el=$("#dside"); if(!el||getComputedStyle(el).display==="none")return;
+  const cur=ui.view==="sheet"?ui.sel:null;
+  const grp=(name,list)=>list.length?`<div class="dh">${esc(name)}</div><div class="dlist">${list.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(c=>{
+    const ini=String(c.name||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
+    const av=AVC[[...String(c.id)].reduce((a,ch)=>a+ch.charCodeAt(0),0)%AVC.length];
+    return `<button class="dchar" type="button" data-act="open" data-id="${esc(c.id)}"${c.id===cur?' aria-current="true"':""}><span class="dav" style="background:${av}">${esc(ini)}</span><span class="dtx"><b>${esc(c.name||"Unnamed")}</b><small>${esc(subOf(c)||"No class yet")}</small></span></button>`}).join("")}</div>`:"";
+  let lists="";
+  S.campaigns.forEach(k=>{lists+=grp(k.name,S.characters.filter(c=>c.campaign===k.id))});
+  const known=new Set(S.campaigns.map(k=>k.id));
+  lists+=grp(S.campaigns.length?"No campaign":"Characters",S.characters.filter(c=>!c.campaign||!known.has(c.campaign)));
+  el.innerHTML=`<div class="dbrand">${ico("book")}Ledger</div>
+    <button class="dnew" type="button" data-act="new-char">${ico("plus")}New character</button>
+    <nav class="dnav" aria-label="Sections">${HOMENAV.map(([id,l,ic,act])=>`<button class="dn" type="button" data-act="${act}"${id==="home"&&ui.view==="home"?' aria-current="page"':""}>${ico(ic)}${l}</button>`).join("")}</nav>
+    ${lists}
+    <div class="dfoot">${CL?(clErr?"Sync problem. Open Import/Sync.":clLast?"Synced "+clAgo():"Sync on"):"Saved on this computer"}</div>`;
+}
+function sideSoon(){clearTimeout(sideT);sideT=setTimeout(()=>{try{renderSide()}catch(e){}},250)}
+window.addEventListener("resize",sideSoon);
+
+/* ---------- updates: check for a new version and install it ---------- */
+const APPV=51; let updMode="";
+async function updCheck(){
+  const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
+  ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";
+  const parts=[];
+  try{
+    const t=await (await fetch("sw.js?chk="+Date.now(),{cache:"no-store"})).text(), m=/ledger-v(\d+)/.exec(t);
+    if(m&&+m[1]>APPV){parts.push("A newer version of the app is ready.");updMode="web"}
+    else parts.push("The app itself is up to date.");
+  }catch(e){parts.push("Could not reach the update server. Check your internet connection.")}
+  if(window.ledgerDesktop){
+    try{
+      const v=await window.ledgerDesktop.version(), r=await window.ledgerDesktop.check();
+      if(r.state==="downloaded"){parts.push("Windows app "+r.version+" is downloaded and ready.");if(!updMode)updMode="shell"}
+      else if(r.state==="downloading")parts.push("A Windows app update is still downloading. Check again in a minute.");
+      else if(r.state==="error")parts.push("Windows app version "+v+": could not check for an update right now.");
+      else parts.push("Windows app version "+v+" is up to date.");
+    }catch(e){}
+  }
+  info.textContent=parts.join(" ");
+  bt.disabled=false;
+  if(updMode){ap.hidden=false;ap.textContent=updMode==="shell"?"Restart and install":"Install update now"}
+}
+async function updApply(){
+  const info=$("#updInfo");
+  if(updMode==="shell"&&window.ledgerDesktop){info.textContent="Restarting to install...";window.ledgerDesktop.install();return}
+  info.textContent="Installing...";
+  try{
+    if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}
+    if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>/^ledger-v\d+/.test(k)).map(k=>caches.delete(k)))}
+  }catch(e){}
+  location.reload();
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-act='upd-check'],[data-act='upd-apply']");if(!b)return;if(b.dataset.act==="upd-check")updCheck();else updApply()});
 
 const _openSync=openSync; openSync=function(){_openSync();renderCloud()};
 if(CL)setTimeout(()=>cloudRun(false),1500);

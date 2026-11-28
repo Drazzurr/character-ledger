@@ -1,6 +1,6 @@
 /* Character Ledger for Windows: a plain window around the live app, so it updates itself like the phone version.
    Your characters are stored in this app's own profile on your PC. The Sync section moves them between devices. */
-const { app, BrowserWindow, shell, Menu } = require("electron");
+const { app, BrowserWindow, shell, Menu, ipcMain } = require("electron");
 const path = require("path");
 const { autoUpdater } = require("electron-updater");
 const URL_APP = "https://drazzurr.github.io/character-ledger/";
@@ -15,7 +15,7 @@ function make() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 420, minHeight: 600,
     backgroundColor: "#e8edeb", show: false, title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
+    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   });
   Menu.setApplicationMenu(null);
   win.once("ready-to-show", () => win.show());
@@ -34,6 +34,23 @@ function make() {
     if (i.type === "keyDown" && i.key === "F11") win.setFullScreen(!win.isFullScreen());
   });
 }
+/* update checks asked for from the Import/Sync screen */
+let readyVersion = "";
+autoUpdater.on("update-downloaded", info => { readyVersion = info.version; });
+ipcMain.handle("upd-version", () => app.getVersion());
+ipcMain.handle("upd-install", () => { autoUpdater.quitAndInstall(); });
+ipcMain.handle("upd-check", () => new Promise(resolve => {
+  if (!app.isPackaged) return resolve({ state: "none" });
+  if (readyVersion) return resolve({ state: "downloaded", version: readyVersion });
+  let done = false;
+  const fin = r => { if (done) return; done = true; autoUpdater.removeListener("update-not-available", na); autoUpdater.removeListener("update-downloaded", dl); autoUpdater.removeListener("error", er); resolve(r); };
+  const na = () => fin({ state: "none" });
+  const dl = info => fin({ state: "downloaded", version: info.version });
+  const er = () => fin({ state: "error" });
+  autoUpdater.on("update-not-available", na); autoUpdater.on("update-downloaded", dl); autoUpdater.on("error", er);
+  autoUpdater.checkForUpdates().catch(er);
+  setTimeout(() => fin({ state: "downloading" }), 120000);
+}));
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
   make();

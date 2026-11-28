@@ -1,5 +1,5 @@
 /* Character Ledger offline helper. Bump VERSION when the app files change. */
-const VERSION="ledger-v50";
+const VERSION="ledger-v51";
 /* Third-party files in vendor/ never change for a given version, so they get their own cache that survives app updates. */
 const VENDOR="ledger-vendor-pdfjs-6.4.299";
 const SHELL=["./", "index.html", "sync.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "classes-2014.json", "classes-2024.json", "items-2014.json", "items-2024.json", "magic-2014.json", "magic-2024.json", "spells-2014.json", "spells-2024.json", "origins-5e.json", "creator-5e.json"];
@@ -21,6 +21,7 @@ self.addEventListener("fetch",e=>{
       return;
     }
     // Windows app (Electron): show the saved copy at once and refresh it in the background, so start-up is instant; updates arrive on the next open
+    if(u.searchParams.has("chk"))return;
     if(/Electron/.test(self.navigator.userAgent)){
       e.respondWith(caches.open(VERSION).then(c=>c.match(r,{ignoreSearch:true}).then(m=>{
         const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>m||(r.mode==="navigate"?c.match("index.html"):Response.error()));
