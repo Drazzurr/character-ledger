@@ -89,7 +89,7 @@ try:
     ok('Last synced' in B.inner_text('#cloudBox'),'pc says synced')
     # edit on PC (rename first character via details tab)
     B.evaluate("document.querySelector('[data-act=\"sync-close\"]').click()");B.wait_for_timeout(300)
-    B.evaluate("document.querySelector('.card [data-act=\"open\"], [data-act=\"open\"]').click()");B.wait_for_timeout(700)
+    B.evaluate("[...document.querySelectorAll('[data-act=\"open\"]')].find(e=>/5\\.5e/.test(e.textContent)).click()");B.wait_for_timeout(700)
     B.evaluate("(()=>{const e=[...document.querySelectorAll('[data-act=\"tab\"]')].find(e=>e.dataset.tab==='details'&&e.getBoundingClientRect().width>0);e&&e.click()})()");B.wait_for_timeout(500)
     nm=B.evaluate("(()=>{const i=[...document.querySelectorAll('input[type=text]')].find(i=>i.getBoundingClientRect().width>0&&/name/i.test((i.getAttribute('aria-label')||'')+(i.id||'')+(i.dataset.f||'')));if(!i)return null;i.focus();i.value='Renamed On PC';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));i.blur();return i.id||i.dataset.f})()")
     ok(nm is not None,'found name field')
@@ -101,7 +101,7 @@ try:
     ok(any(c.startswith('Renamed On PC') for c in chars(A)),'phone received rename '+str(chars(A)))
     # new library entry on PC? use phone->pc deletion instead: delete a character on phone
     A.evaluate("document.querySelector('[data-act=\"sync-close\"]').click()");A.wait_for_timeout(200)
-    A.evaluate("document.querySelector('[data-act=\"open\"]').click()");A.wait_for_timeout(600)
+    A.evaluate("[...document.querySelectorAll('[data-act=\"open\"]')].find(e=>/5\\.5e/.test(e.textContent)).click()");A.wait_for_timeout(600)
     n0=len(chars(A))
     A.evaluate("(()=>{const e=[...document.querySelectorAll('[data-act=\"tab\"]')].find(e=>e.dataset.tab==='details'&&e.getBoundingClientRect().width>0);e&&e.click()})()");A.wait_for_timeout(400)
     A.evaluate("(()=>{const e=[...document.querySelectorAll('[data-act=\"del-char\"]')][0];e&&e.click()})()");A.wait_for_timeout(300)
