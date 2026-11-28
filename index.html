@@ -726,7 +726,7 @@ details.item[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)
   padding:10px 18px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:sheetUp .22s cubic-bezier(.2,.8,.2,1);position:relative}
 .sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 4px;flex:none}
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
-@media (min-width:760px){.ov{align-items:center;padding:24px}.sheet{border-radius:24px;border-bottom:1px solid var(--line);min-height:0}.sheet::before{display:none}}
+@media (min-width:760px){.ov{align-items:flex-start;padding:24px}.sheet{margin:auto;border-radius:24px;border-bottom:1px solid var(--line);min-height:0}.sheet::before{display:none}}
 .sheet h2{font-size:22px}
 .sheet h3{font:600 16px/1.2 var(--display)}
 .sheet p{margin:0;color:var(--muted);font-size:14px}
@@ -1969,8 +1969,13 @@ html,body{overscroll-behavior-y:none}
 
 <div class="ov" id="syncOv" hidden>
   <div class="sheet" role="dialog" aria-labelledby="syncT">
-    <div class="bar" style="margin:0"><h2 id="syncT">Import and export</h2><button class="btn sm" type="button" data-act="sync-close">Close</button></div>
+    <div class="bar" style="margin:0"><h2 id="syncT">Sync, import and export</h2><button class="btn sm" type="button" data-act="sync-close">Close</button></div>
     <p>Character Ledger works on its own and never needs an account. Bring characters in from Roll20, D&amp;D Beyond or a Ledger backup by pasting text or choosing a file, and take them out the same way.</p>
+
+    <section id="cloudSec">
+      <h3>Sync between devices</h3>
+      <div id="cloudBox"></div>
+    </section>
 
     <section>
       <h3>Bring characters in</h3>
@@ -2026,6 +2031,7 @@ html,body{overscroll-behavior-y:none}
 <div class="ov" id="lvlOv" hidden></div>
 <div class="ov" id="crOv" hidden></div>
 
+<script src="sync.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3303,7 +3309,7 @@ try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&Arr
 const cur=()=>S.characters.find(c=>c.id===ui.sel);
 function setStatus(){
   const el=$("#status"); if(!el)return;
-  el.textContent=lastErr||(dbDoc?(synced&&!dirty?"Saved and synced":"Saving..."):"Saved on this device");
+  el.textContent=lastErr||(dbDoc?(synced&&!dirty?"Saved and synced":"Saving..."):"Saved on this device"+cloudShort());
 }
 function save(){
   dirty=true; S.updated=Date.now();
@@ -3311,6 +3317,7 @@ function save(){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   mirror(); setStatus();
   clearTimeout(saveTimer); saveTimer=setTimeout(pushDb,700);
+  try{cloudSoon()}catch(e){}
 }
 async function pushDb(){
   if(!dbDoc){dirty=false;setStatus();return}
@@ -3378,7 +3385,7 @@ function setChrome(top,nav,fab){
   $("#top").innerHTML=top; $("#bnav").innerHTML=nav;
   const f=$("#fab"); f.innerHTML=fab||""; f.hidden=!fab;
 }
-const HOMENAV=[["home","Characters","users","nav-home"],["lib","Library","book","lib-open"],["sync","Import","swap","sync-open"],["theme","Themes","palette","theme-open"]];
+const HOMENAV=[["home","Characters","users","nav-home"],["lib","Library","book","lib-open"],["sync","Sync","swap","sync-open"],["theme","Themes","palette","theme-open"]];
 const AVC=["#2e5d55","#4b3a6b","#6b4a2a","#2f4a6b","#6b2f3f","#4a5a2a"];
 const hpPct=c=>c.hpMax>0?Math.max(0,Math.min(100,num(c.hp)/num(c.hpMax)*100)):0;
 const subOf=c=>[c.race,c.cls&&(c.cls+" "+num(c.level,1)),isPf(c)?"PF2e":isDh(c)?"Daggerheart":c.rules==="2024"?"5.5e":"5e"].filter(Boolean).join(" \u00b7 ");
@@ -4494,6 +4501,7 @@ function saveLib(){
   LIB.updated=Date.now();
   libWriteLocal();
   clearTimeout(libTimer); libTimer=setTimeout(pushLib,900);
+  try{cloudSoon()}catch(e){}
 }
 async function pushLib(){
   if(!libDb)return;
@@ -7515,7 +7523,7 @@ document.addEventListener("change",e=>{
 const PLS="character-ledger-portraits-v1";
 let PORT={};
 try{const r=JSON.parse(localStorage.getItem(PLS)||"{}");if(r&&typeof r==="object")PORT=r}catch(e){}
-function savePort(){let ok=true;try{localStorage.setItem(PLS,JSON.stringify(PORT))}catch(e){ok=false}idbPut("portraits",JSON.stringify(PORT));return ok}
+function savePort(){try{cloudSoon()}catch(e){}let ok=true;try{localStorage.setItem(PLS,JSON.stringify(PORT))}catch(e){ok=false}idbPut("portraits",JSON.stringify(PORT));return ok}
 function portAv(c,ini,av,cls){
   const d=PORT[c.id];
   return d?`<span class="avatar has-img ${cls||""}" style="--img:url('${d}')" aria-hidden="true"></span>`:`<span class="avatar ${cls||""}" style="--av:${av}" aria-hidden="true">${esc(ini)}</span>`;
@@ -11187,6 +11195,114 @@ document.addEventListener("click",e=>{
   else if(b.dataset.act==="dl-bk-no"){ui.lib.rmBook="";renderLib()}
   else if(b.dataset.act==="dl-bk-do")libBookRemove(b.dataset.n);
 });
+
+/* ---------- cross-device sync (encrypted, through your own private GitHub Gist) ---------- */
+const CLS="character-ledger-sync-v1";
+let CL=null, clBusy=false, clTimer=null, clErr="", clLast=0, clAgain=false, clForm=false, clJoin=false;
+try{const r=JSON.parse(localStorage.getItem(CLS)||"null");if(r&&r.token&&r.gist&&r.pass){CL=r;CL.meta=CL.meta||{base:{},etag:""};clLast=num(CL.meta.last)}}catch(e){}
+function clSave(){try{if(CL)localStorage.setItem(CLS,JSON.stringify(CL));else localStorage.removeItem(CLS)}catch(e){}}
+function cloudShort(){return CL?(clErr?" · sync problem":clLast?" · synced "+clAgo():" · sync on"):""}
+function clAgo(){const d=Math.max(0,Date.now()-clLast);if(d<45e3)return "just now";if(d<36e5)return Math.round(d/6e4)+" min ago";if(d<864e5)return Math.round(d/36e5)+" h ago";return new Date(clLast).toLocaleDateString()}
+function cloudSoon(ms){if(!CL)return;clearTimeout(clTimer);clTimer=setTimeout(()=>cloudRun(false),ms||4000)}
+function cloudTyping(){const a=document.activeElement;return ui.view==="sheet"&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
+function cloudApply(changes,conflicts){
+  const t=window.LedgerSync.applyChanges(changes,{S,LIB,PORT,normChar});
+  conflicts.forEach(c=>{
+    const d=normChar(Object.assign({},c.data,{id:uid(),updated:Date.now()}));
+    d.name=(d.name||"Character")+" (conflict copy)"; S.characters.push(d); t.chars=true;
+  });
+  if(t.chars){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}mirror()}
+  if(t.lib){LIB.updated=Date.now();libWriteLocal()}
+  if(t.port)savePort();
+  if(ui.view==="sheet"&&!cur())ui.view="home";
+  if(t.chars||t.port)render();
+  if(t.lib&&ui.lib&&!$("#libOv").hidden&&!ui.lib.draft){try{renderLib()}catch(e){}}
+}
+async function cloudRun(manual){
+  if(!CL)return;
+  if(clBusy){clAgain=true;return}
+  if(!manual&&(cloudTyping()||navigator.onLine===false)){cloudSoon(6000);return}
+  clBusy=true; renderCloud();
+  try{
+    const e=window.LedgerSync.engine({transport:window.LedgerSync.gistTransport(CL.token,CL.gist),pass:CL.pass,meta:CL.meta,force:!!manual,get:()=>({S,LIB,PORT}),apply:cloudApply});
+    const r=await e.run(); clErr=""; clLast=Date.now(); CL.meta.last=clLast; clSave();
+    if(manual)clNote=r.pulled||r.pushed?"Synced: "+r.pulled+" received, "+r.pushed+" sent."+(r.conflicts?" "+r.conflicts+" character(s) were edited on both devices; the older version was kept as a copy.":""):"Everything is up to date.";
+  }catch(e){clErr=e&&e.message||"Sync failed.";if(e&&e.code==="limit")cloudSoon(120000);else if(!e||!e.code)cloudSoon(60000)}
+  clBusy=false; setStatus(); renderCloud();
+  if(clAgain){clAgain=false;cloudSoon(1500)}
+}
+let clNote="";
+function clPair(){return "CLS1."+btoa(unescape(encodeURIComponent(JSON.stringify({t:CL.token,g:CL.gist,p:CL.pass}))))}
+function clUnpair(c){try{c=String(c||"").trim();if(c.indexOf("CLS1.")!==0)return null;const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))));return o&&o.t&&o.g&&o.p?o:null}catch(e){return null}}
+function renderCloud(){
+  const b=$("#cloudBox"); if(!b)return;
+  const keep=["clTok","clPass","clPass2","clCode"].map(id=>{const e=document.getElementById(id);return e?[id,e.value]:null}).filter(Boolean);
+  if(CL){
+    b.innerHTML=`<p>Sync is on. Anything you make or change here shows up on your other devices within about a minute, and the other way round. Characters, campaigns, portraits and your whole Library are included.</p>
+    <p class="msg${clErr?" err":""}" role="status">${esc(clErr||(clBusy?"Syncing...":clLast?"Last synced "+clAgo()+".":"Waiting for the first sync."))} ${esc(clNote)}</p>
+    <div class="btns"><button class="btn pri" type="button" data-act="cloud-now"${clBusy?" disabled":""}>Sync now</button>
+    <button class="btn" type="button" data-act="cloud-copy">Copy code for another device</button>
+    <button class="btn danger" type="button" data-act="cloud-off">Turn off on this device</button></div>
+    <p class="hint">The code holds your sync key. Paste it into the Sync section on your other device, then keep it private. Everything stored online is scrambled with your passphrase first, so GitHub cannot read it.</p>`;
+  }else if(clForm){
+    b.innerHTML=`<p><b>Step 1.</b> Make a GitHub token: ${LINK("https://github.com/settings/tokens/new?scopes=gist&description=Character%20Ledger%20sync","open the token page")}, sign in or create a free account, set Expiration to <b>No expiration</b>, leave only <b>gist</b> ticked, press Generate token, and copy it.</p>
+    <label class="fld"><span>GitHub token</span><input id="clTok" type="password" autocomplete="off" placeholder="ghp_..." aria-label="GitHub token"></label>
+    <p><b>Step 2.</b> Choose a passphrase. It scrambles your data before it is stored online. If you forget it nothing online can be recovered, so use something you will remember.</p>
+    <label class="fld"><span>Passphrase</span><input id="clPass" type="password" autocomplete="new-password" aria-label="Passphrase"></label>
+    <label class="fld"><span>Type it again</span><input id="clPass2" type="password" autocomplete="new-password" aria-label="Passphrase again"></label>
+    <p class="msg${clErr?" err":""}" role="alert">${esc(clErr)}</p>
+    <div class="btns"><button class="btn pri" type="button" data-act="cloud-create"${clBusy?" disabled":""}>${clBusy?"Setting up...":"Turn on sync"}</button><button class="btn" type="button" data-act="cloud-cancel">Cancel</button></div>`;
+  }else if(clJoin){
+    b.innerHTML=`<p>On the device where sync is already on, open this section and press <b>Copy code for another device</b>. Paste that code here.</p>
+    <label class="fld"><span>Sync code</span><input id="clCode" type="text" autocomplete="off" placeholder="CLS1...." aria-label="Sync code"></label>
+    <p class="msg${clErr?" err":""}" role="alert">${esc(clErr)}</p>
+    <div class="btns"><button class="btn pri" type="button" data-act="cloud-connect"${clBusy?" disabled":""}>${clBusy?"Connecting...":"Connect"}</button><button class="btn" type="button" data-act="cloud-cancel">Cancel</button></div>`;
+  }else{
+    b.innerHTML=`<p>Keep your phone, tablet and computer matching. Turn this on once, and everything you make on any device appears on the others. It uses a private storage space in your own free GitHub account, and everything is scrambled with a passphrase before it leaves the device.</p>
+    <div class="btns"><button class="btn pri" type="button" data-act="cloud-new">Set up sync (first device)</button><button class="btn" type="button" data-act="cloud-join">I already set it up on another device</button></div>`;
+  }
+  keep.forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v});
+}
+document.addEventListener("click",async ev=>{
+  const el=ev.target.closest&&ev.target.closest("[data-act^='cloud-']"); if(!el)return;
+  const a=el.dataset.act;
+  if(a==="cloud-new"){clForm=true;clJoin=false;clErr="";renderCloud()}
+  else if(a==="cloud-join"){clJoin=true;clForm=false;clErr="";renderCloud()}
+  else if(a==="cloud-cancel"){clForm=clJoin=false;clErr="";renderCloud()}
+  else if(a==="cloud-now"){clNote="";cloudRun(true)}
+  else if(a==="cloud-copy"){
+    try{await navigator.clipboard.writeText(clPair());clNote="Code copied.";}catch(e){const t=$("#outBox");if(t){t.value=clPair();t.focus();t.select()}clNote="Copy the code from the box further down."}
+    renderCloud()
+  }
+  else if(a==="cloud-off"){
+    if(!el.dataset.sure){el.dataset.sure="1";el.textContent="Tap again to turn off";setTimeout(()=>{el.dataset.sure="";el.textContent="Turn off on this device"},4000);return}
+    CL=null;clSave();clErr="";clNote="";clLast=0;renderCloud();setStatus()
+  }
+  else if(a==="cloud-create"){
+    const tok=($("#clTok").value||"").trim(), p1=$("#clPass").value, p2=$("#clPass2").value;
+    if(!tok){clErr="Paste your GitHub token first.";renderCloud();return}
+    if(p1.length<6){clErr="Use a passphrase of at least 6 characters.";renderCloud();return}
+    if(p1!==p2){clErr="The two passphrases do not match.";renderCloud();return}
+    clBusy=true;clErr="";renderCloud();
+    try{
+      const L=window.LedgerSync, tr=L.gistTransport(tok,"");
+      const id=await L.engine({transport:tr,pass:p1}).setup();
+      CL={token:tok,gist:id,pass:p1,meta:{base:{},etag:""}};clSave();clForm=false;clBusy=false;clNote="";
+      renderCloud();cloudRun(true);
+    }catch(e){clBusy=false;clErr=e&&e.message||"Could not set up sync.";renderCloud()}
+  }
+  else if(a==="cloud-connect"){
+    const o=clUnpair($("#clCode").value);
+    if(!o){clErr="That is not a sync code. Copy it again from your other device.";renderCloud();return}
+    CL={token:o.t,gist:o.g,pass:o.p,meta:{base:{},etag:""}};clSave();clJoin=false;clErr="";clNote="";
+    renderCloud();cloudRun(true);
+  }
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CL)cloudSoon(800)});
+window.addEventListener("online",()=>{if(CL)cloudSoon(1000)});
+setInterval(()=>{if(CL&&!document.hidden)cloudRun(false)},60000);
+const _openSync=openSync; openSync=function(){_openSync();renderCloud()};
+if(CL)setTimeout(()=>cloudRun(false),1500);
 
 render(); setStatus();
 })();
