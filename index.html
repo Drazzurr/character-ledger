@@ -2995,11 +2995,30 @@ function migList(v,mk){
   if(typeof v==="string")return v.split("\n").map(s=>s.trim()).filter(Boolean).map(mk);
   return [];
 }
+/* Notes are kept in separate boxes (backstory, appearance, personality, ideals, bonds, flaws, allies, enemies); "notes" is the free-form box.
+   Older characters, and imported ones, had everything in one text with "Backstory: ..." style headings: that is split into the boxes once. */
+const NTK=["backstory","appearance","personality","ideals","bonds","flaws","allies","enemies"];
+const NTMAP={"backstory":"backstory","appearance":"appearance","personality traits":"personality","personality":"personality","ideals":"ideals","bonds":"bonds","flaws":"flaws","allies and organizations":"allies","allies & organizations":"allies","allies":"allies","enemies and rivals":"enemies","enemies":"enemies","additional notes":"notes","notes":"notes"};
+function ntNorm(c,o){
+  const nt={}; NTK.forEach(k=>{nt[k]=""});
+  if(c.nt&&typeof c.nt==="object"){NTK.forEach(k=>{nt[k]=String(c.nt[k]||"")});return nt}
+  const txt=String(c.notes||""), re=/^(Appearance|Personality traits|Personality|Ideals|Bonds|Flaws|Allies and organizations|Allies & organizations|Allies|Enemies and rivals|Enemies|Backstory|Additional notes|Notes|Proficiencies and training|Proficiencies and languages|Defenses|Senses|Experience points|Traits|Pronouns):[ \t]*/gim, hits=[]; let m;
+  while((m=re.exec(txt)))hits.push({label:m[1],at:m.index,from:m.index+m[0].length});
+  if(!hits.length)return nt;
+  const extra=[]; const pre=txt.slice(0,hits[0].at).trim(); if(pre)extra.push(pre);
+  hits.forEach((h,i)=>{
+    const body=txt.slice(h.from,i+1<hits.length?hits[i+1].at:txt.length).trim(); if(!body)return;
+    const k=NTMAP[h.label.toLowerCase()];
+    if(k==="notes")extra.push(body); else if(k)nt[k]=nt[k]?nt[k]+"\n\n"+body:body; else extra.push(h.label+": "+body);
+  });
+  o.notes=extra.join("\n\n");
+  return nt;
+}
 function normChar(c){
   if(c&&c.system==="pf2e")return pfNorm(c);
   if(c&&c.system==="dh")return dhNorm(c);
   const b=blankChar(c.campaign);
-  const o=Object.assign(b,c);
+  const o=Object.assign(b,c); o.nt=ntNorm(c,o);
   o.abilities=Object.assign(b.abilities,c.abilities||{});
   o.saveProf=c.saveProf||{}; o.skills=c.skills||{}; o.attacks=Array.isArray(c.attacks)?c.attacks:[];
   o.features=migList(c.features,mkFeat); o.spells=migList(c.spells,mkSpell); o.resources=migList(c.resources,mkRes);
@@ -3103,7 +3122,7 @@ function pfBlank(camp){
     ac:10,speed:25,hp:8,hpMax:8,hpTemp:0,resources:[],notes:"",updated:Date.now(),pf:pfBlankPf()};
 }
 function pfNorm(c){
-  const o=Object.assign(pfBlank(c.campaign),c), p=c.pf&&typeof c.pf==="object"?c.pf:{}, D=pfBlankPf();
+  const o=Object.assign(pfBlank(c.campaign),c), p=c.pf&&typeof c.pf==="object"?c.pf:{}, D=pfBlankPf(); o.nt=ntNorm(c,o);
   o.system="pf2e"; o.rules="2014";
   o.level=Math.max(1,Math.min(20,num(c.level,1)));
   o.pf=Object.assign(D,p);
@@ -3956,7 +3975,7 @@ function renderDetails(c){
       <label class="fld"><span>Rules</span><select data-f="rules"><option value="2014"${is24?"":" selected"}>5e (2014)</option><option value="2024"${is24?" selected":""}>5.5e (2024)</option></select></label>
     </div></section>
     <section class="panel span2"><h3>Classes and level</h3><div id="clsBox">${classesHTML(c)}</div></section>
-    <section class="panel span2"><label class="fld"><span>Notes</span><textarea data-f="notes" placeholder="Backstory, session notes, goals">${esc(c.notes)}</textarea></label></section>
+    ${notesPanels(c)}
   </div>
   <div class="foot"><span class="status">Last edited ${new Date(c.updated||Date.now()).toLocaleString()} \u00b7 <span id="status" role="status"></span></span>
     <button class="btn" type="button" data-act="print-char">Print or save as PDF</button>
@@ -6692,7 +6711,7 @@ function renderPfDetails(c){
     <section class="panel span2"><details class="item"><summary><span class="sum-t">Campaign notes</span><span class="sum-m">allies, enemies, organizations</span></summary><div class="ibody"><div class="igrid">
       ${[["allies","Allies"],["enemies","Enemies"],["orgs","Organizations"]].map(([k,l])=>`<label class="fld"><span>${l}</span><textarea data-f="pf.camp.${k}" style="min-height:70px">${esc(p.camp[k])}</textarea></label>`).join("")}</div></div></details></section>
 
-    <section class="panel span2"><label class="fld"><span>Notes</span><textarea data-f="notes" placeholder="Backstory, session notes, goals">${esc(c.notes)}</textarea></label></section>
+    ${notesPanels(c)}
   </div>
   <div class="foot"><span class="status">Last edited ${new Date(c.updated||Date.now()).toLocaleString()} \u00b7 <span id="status" role="status"></span></span>
     <button class="btn" type="button" data-act="print-char">Print or save as PDF</button>
@@ -7572,6 +7591,15 @@ function savePort(){try{cloudSoon()}catch(e){}let ok=true;try{localStorage.setIt
 function portAv(c,ini,av,cls){
   const d=PORT[c.id];
   return d?`<span class="avatar has-img ${cls||""}" style="--img:url('${d}')" aria-hidden="true"></span>`:`<span class="avatar ${cls||""}" style="--av:${av}" aria-hidden="true">${esc(ini)}</span>`;
+}
+const NTF=[["backstory","Backstory","Where they come from and what shaped them",260,1],["appearance","Appearance","Height, build, hair, eyes, scars, clothing",120,0],["personality","Personality traits","How they act and speak",120,0],["ideals","Ideals","What they believe in",100,0],["bonds","Bonds","People, places and oaths that matter to them",100,0],["flaws","Flaws","Weaknesses, vices and fears",100,0],["allies","Allies and organizations","People, factions and contacts",150,0],["enemies","Enemies and rivals","Who wants them gone",150,0]];
+function notesPanels(c){
+  const nt=c.nt||{};
+  return NTF.map(([k,t,ph,h,wide])=>`<section class="panel${wide?" span2":""}"><label class="fld"><span>${t}</span><textarea data-f="nt.${k}" placeholder="${esc(ph)}" style="min-height:${h}px;resize:vertical">${esc(nt[k]||"")}</textarea></label></section>`).join("")
+   +`<section class="panel span2"><label class="fld"><span>Additional notes</span><textarea data-f="notes" placeholder="Session notes, goals, loose ends, anything else" style="min-height:200px;resize:vertical">${esc(c.notes)}</textarea></label></section>`;
+}
+function notesPrint(c,h,txt){
+  const nt=c.nt||{}; return NTF.map(([k,t])=>nt[k]?h(t,txt(nt[k])):"").join("")+(c.notes?h("Additional notes",txt(c.notes)):"");
 }
 function portraitPanel(c){
   const ini=String(c.name||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
@@ -9629,7 +9657,7 @@ function printHTML(c){
     <div>${h("Strikes",p.strikes.length?`<table class="atk"><tr><th>Strike</th><th>Attack</th><th>Damage</th></tr>${p.strikes.map((x,i)=>`<tr><td><b>${esc(x.name)}</b></td><td>${v("atk."+i)}</td><td>${esc(pfDmg(c,x).text)}</td></tr>`).join("")}</table>`:"")}
       ${h("Spells",p.spells.length?`<p>DC ${pfVal(c,"spellDC")} · attack ${v("spellAtk")}</p><p>${p.spells.map(x=>esc(x.name)+" ("+(x.k==="cantrip"?"cantrip":"rank "+x.lv)+")").join(", ")}</p>`:"")}</div></div>
     ${h("Feats and features",`<div class="two">${p.feats.map(f=>`<div class="it"><b>${esc(f.name)}</b> <small>${esc(f.cat||"")}</small>${f.desc?`<br>${esc(String(f.desc)).replace(/\n+/g," ")}`:""}</div>`).join("")}</div>`)}
-    ${c.notes?h("Notes",txt(c.notes)):""}${foot}`;
+    ${notesPrint(c,h,txt)}${foot}`;
   }
   const pb=prof(c), sc=c.spellcasting||{}, ab=sc.ability;
   const sub=[c.race,[c.cls,c.subclass].filter(Boolean).join(" – "),"Level "+c.level,c.background,c.alignment].filter(Boolean).join(" · ");
@@ -9650,7 +9678,7 @@ function printHTML(c){
   </div></div>
   ${h("Features and traits",`<div class="two">${c.features.map(f=>`<div class="it"><b>${esc(f.name)}</b> <small>${esc(f.source||"")}</small>${f.desc?`<br>${esc(String(f.desc)).replace(/\n+/g," ")}`:""}${(f.chosen||[]).map(x=>`<br><i>${esc(x.k)}:</i> ${esc(x.v)}`).join("")}${(f.opts||[]).map(o=>`<br><i>${esc(o.name)}:</i> ${esc(String(o.desc||"")).replace(/\n+/g," ")}`).join("")}</div>`).join("")}</div>`)}
   ${h("Spells known"+(sp?" (* prepared)":""),sp)}
-  ${c.notes?h("Notes",txt(c.notes)):""}${foot}`;
+  ${notesPrint(c,h,txt)}${foot}`;
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest('[data-act="print-char"]'); if(!b)return; const c=cur(); if(!c)return;
@@ -9739,7 +9767,7 @@ function dhBlankDh(){
     exp:[],loadout:[],vault:[],features:[],inv:[],gold:{h:0,b:0,c:0},cond:[],bg:[],cn:[],look:"",pron:"",player:"",multi:null,adv:{},hist:[],spell:""};
 }
 function dhNorm(c){
-  const o=Object.assign(blankChar(c.campaign),c), D=dhBlankDh(), p=c.dh&&typeof c.dh==="object"?c.dh:{};
+  const o=Object.assign(blankChar(c.campaign),c), D=dhBlankDh(), p=c.dh&&typeof c.dh==="object"?c.dh:{}; o.nt=ntNorm(c,o);
   o.system="dh"; o.rules="2014"; o.level=Math.max(1,Math.min(10,num(c.level,1)));
   const d=o.dh=Object.assign(D,p);
   ["base","ancPlus","plus","traits","marked","gold"].forEach(k=>{d[k]=Object.assign(dhBlankDh()[k],p[k]&&typeof p[k]==="object"?p[k]:{})});
@@ -10013,7 +10041,7 @@ function renderDhDetails(c){
     <section class="panel span2"><details class="item"><summary><span class="sum-t">Background and connections</span><span class="sum-m">your answers</span></summary><div class="ibody">
       ${qa(d.bg,"bg","Background")}${qa(d.cn,"cn","Connections")}${!d.bg.length&&!d.cn.length?`<p class="hint" style="margin:0">Use Apply class to add the class's background and connection questions.</p>`:""}</div></details></section>
     <section class="panel span2"><details class="item"><summary><span class="sum-t">Description</span><span class="sum-m">appearance and look</span></summary><div class="ibody"><label class="fld"><span>Appearance</span><textarea data-f="dh.look" style="min-height:70px">${esc(d.look)}</textarea></label></div></details></section>
-    <section class="panel span2"><label class="fld"><span>Notes</span><textarea data-f="notes" placeholder="Backstory, session notes, goals">${esc(c.notes)}</textarea></label></section>
+    ${notesPanels(c)}
   </div>
   <div class="foot"><span class="status">Last edited ${new Date(c.updated||Date.now()).toLocaleString()} \u00b7 <span id="status" role="status"></span></span>
     <button class="btn" type="button" data-act="print-char">Print or save as PDF</button>
@@ -10649,7 +10677,7 @@ function dhPrint(c){
     ${h("Features",`<div>${d.features.map(f=>`<div class="it"><b>${esc(f.name)}</b> <small>${esc(f.src||"")}</small><br>${esc(String(f.text||"").replace(/\s+/g," "))}</div>`).join("")}</div>`)}
   </div></div>
   ${h("Domain cards: loadout",`<div class="two">${d.loadout.map(card).join("")}</div>`)}${d.vault.length?h("Vault",`<div class="two">${d.vault.map(card).join("")}</div>`):""}
-  ${c.notes?h("Notes",`<p>${esc(c.notes).replace(/\n+/g,"<br>")}</p>`):""}<div class="pf">Character Ledger \u00b7 Daggerheart SRD content \u00b7 ${new Date().toLocaleDateString()}</div>`;
+  ${notesPrint(c,h,t=>`<p>${esc(t).replace(/\n+/g,"<br>")}</p>`)}<div class="pf">Character Ledger \u00b7 Daggerheart SRD content \u00b7 ${new Date().toLocaleDateString()}</div>`;
 }
 
 /* ---------- Daggerheart: import the official fillable character sheet PDF ---------- */
@@ -11398,7 +11426,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- updates: check for a new version and install it ---------- */
-const APPV=59; let updMode="";
+const APPV=60; let updMode="";
 async function updCheck(){
   const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
   ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";
