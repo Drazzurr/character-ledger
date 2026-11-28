@@ -13,8 +13,8 @@ app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization");
 let win;
 function make() {
   win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 420, minHeight: 600,
-    backgroundColor: "#e8edeb", show: false, title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
+    width: 1360, height: 880, minWidth: 420, minHeight: 600,
+    backgroundColor: "#0d0f15", titleBarStyle: "hidden", titleBarOverlay: { color: "#11141c", symbolColor: "#f1f0ed", height: 48 }, show: false, title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   });
   Menu.setApplicationMenu(null);
@@ -37,6 +37,7 @@ function make() {
 /* update checks asked for from the Import/Sync screen */
 let readyVersion = "";
 autoUpdater.on("update-downloaded", info => { readyVersion = info.version; });
+ipcMain.handle("set-titlebar", (_e, o) => { try { if (win && o && /^#[0-9a-f]{6}$/i.test(o.color) && /^#[0-9a-f]{6}$/i.test(o.symbolColor)) win.setTitleBarOverlay({ color: o.color, symbolColor: o.symbolColor, height: Math.max(32, Math.min(64, +o.height || 48)) }); } catch (e) {} });
 ipcMain.handle("upd-version", () => app.getVersion());
 ipcMain.handle("upd-install", () => { autoUpdater.quitAndInstall(); });
 ipcMain.handle("upd-check", () => new Promise(resolve => {
