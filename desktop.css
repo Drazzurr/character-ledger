@@ -268,3 +268,6 @@ body.desk .grid{gap:16px}
 
 /* ---- narrow desktop windows ---- */
 @media (max-width:1180px){html:not(.insp-off) body.desk{--inspw:0px}html:not(.insp-off) #dinsp{display:none}}
+
+#ddrop{position:fixed;inset:var(--topH) 0 var(--statH) 0;z-index:75;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 78%,transparent);border:2px dashed var(--accent);color:var(--ink);font:600 22px/1 var(--display);pointer-events:none}
+.dhp{gap:6px!important}.dhp .btn{padding:0 8px;min-width:0}

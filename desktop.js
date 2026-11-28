@@ -167,6 +167,7 @@ function previewHTML(c){
     <div><h3>${esc(c.name||"Unnamed")}</h3><p>${esc(subline(c))}</p></div></div>
     <span class="hpbar${pct<34?" low":""}" aria-hidden="true"><i style="width:${pct}%"></i></span>
     <div class="dkv">${rows.map(r=>`<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}</div>
+    <div class="dbtns dhp" role="group" aria-label="Quick hit points">${[["-5",-5],["-1",-1],["+1",1],["+5",5],["Full",1e6]].map(x=>`<button class="btn sm" type="button" data-d="hp:${esc(c.id)}:${x[1]}">${x[0]}</button>`).join("")}</div>
     ${delConfirm===c.id?`<p class="dhint"><b>Delete ${esc(c.name||"this character")}?</b> It is removed from this device${A.cloud().on?" and from your synced devices":""}. Export it first if you want a copy.</p>
       <div class="dbtns"><button class="btn danger" type="button" data-d="delgo:${esc(c.id)}">Delete</button><button class="btn" type="button" data-d="delno">Keep</button></div>`
     :`<div class="dbtns">${sheet?"":`<button class="btn pri" type="button" data-d="open:${esc(c.id)}">Open sheet</button>`}
@@ -295,6 +296,7 @@ function draw(){
   const wrap=$(".wrap"); if(wrap)wrap.dataset.loc=loc;
   body.dataset.view=loc;
   body.classList.toggle("notabs",!P.tabs.length);
+  {const sc=sheetChar();document.title=(sc?(sc.name||"Unnamed")+" \u00b7 ":(PAGES[loc]?PAGES[loc][0]+" \u00b7 ":""))+"Character Ledger"}
   titleBar();
   const ptr=$('.dtab[aria-selected="true"]'); if(ptr&&!keep)ptr.scrollIntoView({block:"nearest",inline:"nearest"});
 }
@@ -425,7 +427,7 @@ const MODS={
       <div style="flex:1;min-width:0"><div class="dlabel">Continue playing</div><h2>${esc(c.name||"Unnamed")}</h2><p class="dsub">${esc(subline(c))}${c.campaign?" · "+esc(A.campName(c.campaign)):""}</p>
       <div class="dstats"><div class="dst"><span>Hit points</span><b>${A.num(c.hp)} / ${A.num(c.hpMax)}</b><span class="hpbar${pct<34?" low":""}" style="margin-top:8px"><i style="width:${pct}%"></i></span></div>
       <div class="dst"><span>${A.isDh(c)?"Evasion":"Armor class"}</span><b>${esc(acText(c))}</b></div><div class="dst"><span>Level</span><b>${A.num(c.level,1)}</b></div><div class="dst"><span>Edited</span><b style="font-size:17px">${esc(ago(c.updated)||"–")}</b></div></div>
-      <div class="dhbtns"><button class="btn pri" type="button" data-d="open:${esc(c.id)}">Open sheet</button><button class="btn" type="button" data-d="selchars:${esc(c.id)}">Show in Characters</button></div></div></div></div>`;
+      <div class="dhbtns"><button class="btn pri" type="button" data-d="open:${esc(c.id)}">Open sheet</button>${[["-5",-5],["-1",-1],["+1",1],["+5",5]].map(x=>`<button class="btn" type="button" data-d="hp:${esc(c.id)}:${x[1]}" aria-label="${x[1]<0?"Damage":"Heal"} ${Math.abs(x[1])}">HP ${x[0]}</button>`).join("")}<button class="btn" type="button" data-d="selchars:${esc(c.id)}">Show in Characters</button></div></div></div></div>`;
   }},
   recent:{w:8,t:"Recent characters",h(){
     const l=recentChars().slice(0,6);
@@ -544,6 +546,7 @@ function act(d,el,ev){
     case "camp":go("chars");A.filter(v);break;
     case "selchars":selId=v;go("chars");break;
     case "fav":toggleFav(v);break;
+    case "hp":{const i=v.lastIndexOf(":");A.hp(v.slice(0,i),+v.slice(i+1));break}
     case "dup":dup(v);break;
     case "exp":exportChar(v);break;
     case "del":delConfirm=v;refresh(true);break;
@@ -615,6 +618,22 @@ document.addEventListener("drop",e=>{
   dragK=null;refresh(true);
 });
 document.addEventListener("dragend",()=>{dragK=null;$$(".dtab.drag,.dtab.over").forEach(x=>x.classList.remove("drag","over"))});
+/* drop a character file anywhere to import it */
+(function(){
+  const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].indexOf("Files")>=0;
+  let hint=null;
+  const off=()=>{if(hint){hint.remove();hint=null}};
+  document.addEventListener("dragenter",e=>{if(!built||!hasFiles(e)||dragK)return;if(!hint){hint=document.createElement("div");hint.id="ddrop";hint.innerHTML="Drop a character file to import it";body.appendChild(hint)}});
+  let dt=0;
+  document.addEventListener("dragover",e=>{if(built&&hasFiles(e)){e.preventDefault();clearTimeout(dt);dt=setTimeout(off,400)}});
+  document.addEventListener("drop",e=>{
+    if(!built||!hasFiles(e))return; e.preventDefault(); off();
+    const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f)return;
+    go("sync");
+    setTimeout(()=>{const i=$("#inFile");if(!i){toast("Open Import/Sync and choose the file there");return}
+      try{const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));toast("Importing "+f.name)}catch(x){toast("Choose the file in Import/Sync instead")}},350);
+  });
+})();
 /* sidebar resize */
 (function(){
   let on=false;
@@ -655,6 +674,20 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();const i=P.tabs.findIndex(t=>t.k===loc), n=P.tabs.length;if(n>1)go(P.tabs[(i+(k==="PageDown"?1:-1)+n)%n].k);return;
   }
   if(k==="Escape"&&delConfirm){delConfirm="";refresh(true);return}
+  if(loc==="chars"&&!typing()&&!overlayOpen()&&!ctrl&&!e.altKey){
+    const cards=$$("#app .cards .card").filter(c=>!c.hidden);
+    if(cards.length&&/^(Arrow(Left|Right|Up|Down)|Enter|Delete)$/.test(k)){
+      let i=cards.findIndex(c=>c.dataset.cid===selId);
+      if(k==="Delete"){if(i>=0){e.preventDefault();delConfirm=selId;P.insp=true;applyLayout()}return}
+      if(k==="Enter"){if(i>=0&&document.activeElement.tagName!=="BUTTON"){e.preventDefault();go("c:"+selId)}return}
+      if(document.activeElement&&/BUTTON|A/.test(document.activeElement.tagName)&&!document.activeElement.classList.contains("card"))return;
+      e.preventDefault();
+      const cols=cards.filter(c=>c.offsetTop===cards[0].offsetTop).length||1;
+      const step=k==="ArrowLeft"?-1:k==="ArrowRight"?1:k==="ArrowUp"?-cols:cols;
+      i=i<0?0:Math.max(0,Math.min(cards.length-1,i+step));
+      selId=cards[i].dataset.cid;delConfirm="";markSel();cards[i].scrollIntoView({block:"nearest"});refresh();return;
+    }
+  }
   if(ctrl||e.altKey||e.defaultPrevented||typing()||overlayOpen())return;
   const sheet=A.ui.view==="sheet", page=!overlayLoc();
   if(k==="/"){e.preventDefault();const q=$("#dq");if(q&&loc==="chars"){q.focus();q.select()}else openPal()}

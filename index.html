@@ -11365,7 +11365,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- updates: check for a new version and install it ---------- */
-const APPV=54; let updMode="";
+const APPV=55; let updMode="";
 async function updCheck(){
   const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
   ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";
@@ -11435,6 +11435,7 @@ window.LedgerApp={
   skins:()=>SKINS.filter(s=>SHOW_THEMED||s.id==="modern"||s.id==="ultimate").map(s=>({id:s.id,name:s.name})).concat([{id:"custom",name:"Custom"}]),
   applyPrefs,
   duplicate(id){const c=S.characters.find(x=>x.id===id);if(!c)return "";const d=normChar(JSON.parse(JSON.stringify(c)));d.id=uid();d.name=(c.name||"Character")+" (copy)";delete d.example;d.updated=Date.now();S.characters.push(d);if(PORT[id]){PORT[d.id]=PORT[id];savePort()}save();render();return d.id},
+  hp(id,d){const c=S.characters.find(x=>x.id===id);if(!c)return;const mx=num(c.hpMax);c.hp=Math.max(0,Math.min(mx>0?mx:1e6,num(c.hp)+d));save();render()},
   remove(id){if(PORT[id]){delete PORT[id];savePort()}S.characters=S.characters.filter(x=>x.id!==id);if(ui.sel===id){ui.sel=null;ui.view="home"}save();render()},
   exportChar(id){const prev=ui.sel;ui.sel=id;try{exportCharFile("char")}finally{ui.sel=prev}},
   libEntries(){const out=[];[["spells","Spell"],["items","Item"],["classes","Class"],["sections","Text"]].forEach(([k,l])=>(LIB[k]||[]).forEach(x=>out.push({name:x.name,kind:l})));return out}

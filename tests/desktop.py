@@ -105,6 +105,21 @@ try:
     ok(pg.evaluate("document.querySelectorAll('#app .card').length")==2,'keep cancels the delete')
     pg.click('#dinsp [data-d^="del:"]');pg.click('#dinsp [data-d^="delgo:"]');pg.wait_for_timeout(500)
     ok(pg.evaluate("document.querySelectorAll('#app .card').length")==1,'delete removes the character')
+    # quick HP, arrow keys, drop import, title
+    pg.click('#app .card');pg.click('#dinsp [data-d$=":-5"]');pg.wait_for_timeout(500)
+    ok(pg.evaluate("LedgerApp.S.characters[0].hp")==16 or pg.evaluate("LedgerApp.S.characters.some(c=>c.hp===16)"),'quick HP -5 works')
+    pg.click('#dinsp [data-d$=":1000000"]');pg.wait_for_timeout(400)
+    ok(pg.evaluate("LedgerApp.S.characters.every(c=>c.hp<=c.hpMax)"),'Full heals to max, never above')
+    pg.mouse.click(700,700);pg.keyboard.press('ArrowRight');pg.wait_for_timeout(200)
+    ok(pg.evaluate("document.querySelectorAll('#app .card[data-sel]').length")==1,'arrow keys move the selection')
+    pg.keyboard.press('Enter');pg.wait_for_timeout(600)
+    ok('Character Ledger' in pg.title() and ' \u00b7 ' in pg.title(),'window title names the page (%s)'%pg.title())
+    pg.keyboard.press('h');pg.wait_for_timeout(300)
+    pg.evaluate("""()=>{const c=JSON.parse(JSON.stringify(LedgerApp.S.characters[0]));c.id='dropme1';c.name='Dropped Hero';delete c.example;
+      const f=new File([JSON.stringify({ledger:1,campaigns:[],characters:[c]})],'hero-ledger.json',{type:'application/json'});const dt=new DataTransfer();dt.items.add(f);
+      document.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}))}""");pg.wait_for_timeout(1500)
+    ok(pg.evaluate("LedgerApp.S.characters.some(c=>c.name==='Dropped Hero')"),'dropping a character file imports it')
+    pg.evaluate("LedgerApp.remove(LedgerApp.S.characters.find(c=>c.name==='Dropped Hero').id)");pg.evaluate("document.querySelector('#syncOv').hidden=true");pg.wait_for_timeout(300)
     # layout presets persist
     pg.click('[data-d="m-layout"]');pg.wait_for_timeout(200);pg.click('#dmenu .dmi:has-text("Focus")');pg.wait_for_timeout(400)
     ok(pg.evaluate("document.documentElement.classList.contains('sb-rail')&&document.documentElement.classList.contains('insp-off')"),'Focus layout')
