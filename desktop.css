@@ -288,3 +288,7 @@ body.desk #app>.grid>.span2{column-span:all}
 .dib>.dhp{width:100%;align-self:stretch}
 body.desk .top-row,body.desk .ttabs,body.desk .vitals{max-width:none}
 body.desk .top .ttabs{margin-top:6px}
+
+/* performance: skip style and layout work for sheet sections that are scrolled out of view */
+body.desk[data-view^="c:"] .wrap .panel{content-visibility:auto;contain-intrinsic-size:auto 340px}
+body.desk[data-view^="c:"] .wrap .panel:focus-within{content-visibility:visible}

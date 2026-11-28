@@ -393,7 +393,7 @@ html[data-fx="on"][data-skin="rune"] .hpbar>i{animation:fxhp 3.2s ease-in-out in
 <title>Character Ledger</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
 <style>
 /* ===== Character Ledger UI v8 =====
    Layout: sticky top bar, bottom navigation (home: Characters/Library/Import/Themes; character: Overview/Play/Spells/Gear/More).
@@ -11379,7 +11379,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- updates: check for a new version and install it ---------- */
-const APPV=58; let updMode="";
+const APPV=59; let updMode="";
 async function updCheck(){
   const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
   ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";

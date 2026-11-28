@@ -1,5 +1,5 @@
 /* Character Ledger offline helper. Bump VERSION when the app files change. */
-const VERSION="ledger-v58";
+const VERSION="ledger-v59";
 /* Third-party files in vendor/ never change for a given version, so they get their own cache that survives app updates. */
 const VENDOR="ledger-vendor-pdfjs-6.4.299";
 const SHELL=["./", "index.html", "sync.js", "desktop.js", "mobile.js", "mobile.css", "qr.js", "desktop.css", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "classes-2014.json", "classes-2024.json", "items-2014.json", "items-2024.json", "magic-2014.json", "magic-2024.json", "spells-2014.json", "spells-2024.json", "origins-5e.json", "creator-5e.json"];
@@ -30,7 +30,21 @@ self.addEventListener("fetch",e=>{
       return;
     }
     // app files: try the network first so updates arrive, fall back to the saved copy offline
-    e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==="navigate"?caches.match("index.html"):Response.error()))));
+    // the page itself: network first but only for a moment, so a slow connection never holds up opening the app
+    if(r.mode==="navigate"){
+      const cached=()=>caches.match("index.html",{ignoreSearch:true});
+      e.respondWith(new Promise(ok=>{
+        let done=false;const fin=v=>{if(!done&&v){done=true;ok(v)}};
+        const t=setTimeout(()=>cached().then(fin),1200);
+        fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put("index.html",cp))}clearTimeout(t);fin(res)}).catch(()=>cached().then(m=>fin(m||Response.error())));
+      }));
+      return;
+    }
+    // other app files never change within a version: use the saved copy at once and refresh it in the background
+    e.respondWith(caches.open(VERSION).then(c=>c.match(r,{ignoreSearch:true}).then(m=>{
+      const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>m||Response.error());
+      return m||net;
+    })));
     return;
   }
   // fonts and the old CDN PDF reader: saved after first use so they work offline later

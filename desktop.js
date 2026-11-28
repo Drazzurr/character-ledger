@@ -280,6 +280,7 @@ function renderStat(){
     <button type="button" data-d="pal">Ctrl K Search</button><span class="dsep"></span>
     <button type="button" data-d="upd" title="Check for updates">Version ${esc(String(A.APPV))}</button>`);
 }
+let lastTabSeen="";
 const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 let rq=0;
 function refresh(now){
@@ -298,7 +299,7 @@ function draw(){
   body.classList.toggle("notabs",!P.tabs.length);
   {const sc=sheetChar();document.title=(sc?(sc.name||"Unnamed")+" \u00b7 ":(PAGES[loc]?PAGES[loc][0]+" \u00b7 ":""))+"Character Ledger"}
   titleBar();
-  const ptr=$('.dtab[aria-selected="true"]'); if(ptr&&!keep)ptr.scrollIntoView({block:"nearest",inline:"nearest"});
+  {const ptr=$('.dtab[aria-selected="true"]'); if(ptr&&!keep&&ptr.dataset.tab!==lastTabSeen){lastTabSeen=ptr.dataset.tab;ptr.scrollIntoView({block:"nearest",inline:"nearest"})}}
 }
 
 /* ---------- menus ---------- */
