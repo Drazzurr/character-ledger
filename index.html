@@ -10744,64 +10744,21 @@ async function dhImportPdf(file){
   dhSync(c);
   return {c:c,notes:["Level "+c.level+" "+[c.cls,c.subclass].filter(Boolean).join(" \u2013 "),d.exp.length+" Experience"+(d.exp.length===1?"":"s"),d.loadout.length+d.vault.length+" domain card"+(d.loadout.length+d.vault.length===1?"":"s")]};
 }
-/* ---------- D&D 5e: import a fillable character sheet PDF (D&D Beyond's "Export to PDF" and the standard fillable 5e sheet) ---------- */
-const nk=k=>String(k||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-function e5Read(F){
-  const N={}; Object.keys(F).forEach(k=>{const n=nk(k); if(n&&!(n in N))N[n]=F[k]});
-  const g=(...names)=>{for(const x of names){const v=N[nk(x)]; if(v!=null&&String(v).trim()!=="")return String(v).trim()}return ""};
-  return {N,g};
-}
-function e5Looks(F){
-  const {N}=e5Read(F); const has=k=>k in N;
-  return (has("charactername")||has("charname"))&&(has("str")||has("strength")||has("classlevel")||has("class"));
-}
-function e5Import(F,camp){
-  const {N,g}=e5Read(F), c=blankChar(camp), notes=[], n0=v=>{const m=String(v||"").match(/-?\d+/);return m?parseInt(m[0],10):null};
-  c.name=g("CharacterName","CharName","Name")||"Imported character";
-  c.race=g("Race","RACE","Species"); c.background=g("Background","BACKGROUND"); c.alignment=g("Alignment","ALIGNMENT");
-  const cl=g("ClassLevel","CLASS  LEVEL","Class and Level","Class","CLASS");
-  const rows=[]; String(cl).split(/\s*(?:\/|,|&|\+| and )\s*/i).forEach(part=>{const m=part.trim().match(/^(.*?)[\s(]*?(\d{1,2})\)?$/); if(m&&m[1].trim())rows.push(mkClassRow(m[1].trim().replace(/\s+/g," "),"",parseInt(m[2],10)))});
-  if(rows.length){c.classes=rows; c.cls=rows[0].name; c.level=rows.reduce((a,r)=>a+r.level,0)}
-  else if(cl){c.cls=cl; c.classes=[mkClassRow(cl,"",1)]; notes.push("check class and level")}
-  const lvl=g("Level"); if(!rows.length&&n0(lvl))c.level=n0(lvl);
-  ABIL.forEach(([k,full])=>{const v=n0(g(k.toUpperCase(),full,k+" score",full+" score")); if(v!=null&&v>0&&v<=30)c.abilities[k]=v});
-  const pb=prof(c);
-  c.hpMax=n0(g("HPMax","HP Max","Max HP","MaxHP"))||c.hpMax; c.hp=n0(g("HPCurrent","HP Current","Current HP","CurrentHP","HP"))
-  if(c.hp==null||c.hp<=0&&c.hpMax>0&&!g("HPCurrent","HP Current","Current HP"))c.hp=c.hpMax;
-  c.hpTemp=n0(g("HPTemp","HP Temp","Temp HP"))||0;
-  c.ac=n0(g("AC","Armor Class","ArmorClass"))||c.ac; c.speed=n0(g("Speed","SPEED"))||c.speed;
-  const ini=n0(g("Initiative","INIT")); if(ini!=null)c.initExtra=ini-abMod(c,"dex");
-  /* proficiency is worked out from the printed modifiers: a skill 1x proficiency bonus above its ability is proficient, 2x is expertise */
-  const diffProf=(val,ab)=>{ if(val==null)return 0; const d=val-abMod(c,ab); return d>=pb*2&&pb>0?2:d>=pb&&pb>0?1:0 };
-  let sk=0; SKILLS.forEach(([k,label,ab])=>{
-    const raw=g(label,label.replace(/ /g,""),k,label.split(" ")[0]); const v=raw?n0(raw):null; const r=diffProf(v,ab); if(r){c.skills[k]=r;sk++}
-  });
-  let sv=0; ABIL.forEach(([k,full])=>{const raw=g("ST "+full,"ST"+full,full+" save","Save "+full,k.toUpperCase()+" save",k.toUpperCase()+"save"); const v=raw?n0(raw):null; if(v!=null&&diffProf(v,k)){c.saveProf[k]=1;sv++}});
-  if(sk||sv)notes.push(sk+" skill"+(sk===1?"":"s")+" and "+sv+" saving throw"+(sv===1?"":"s")+" marked proficient");
-  const cp=["cp","sp","ep","gp","pp"]; cp.forEach(k=>{const v=n0(g(k.toUpperCase(),k)); if(v)c.coins[k]=v});
-  const eq=g("Equipment","EQUIPMENT"); if(eq){c.inventory=parseEquipText(eq); notes.push(c.inventory.length+" inventory item"+(c.inventory.length===1?"":"s"))}
-  const ft=[g("Features and Traits","Features & Traits","Feat+Traits","FeaturesTraits"),g("Features and Traits 2"),g("Features and Traits 3")].filter(Boolean).join("\n\n");
-  if(ft){String(ft).split(/\n\s*\n+/).map(x=>x.trim()).filter(Boolean).slice(0,60).forEach(blk=>{const ln=blk.split("\n"); const f=mkFeat(ln[0].replace(/[:.•\-\s]+$/,"").slice(0,70)); f.desc=ln.slice(1).join("\n").trim()||(ln.length===1?"":""); c.features.push(f)}); notes.push(c.features.length+" features and traits")}
-  const extra=[["Personality",g("PersonalityTraits","Personality Traits")],["Ideals",g("Ideals")],["Bonds",g("Bonds")],["Flaws",g("Flaws")],["Proficiencies and languages",g("ProficienciesLang","Proficiencies and Languages","Prof & Lang")],["Backstory",g("Backstory","CharacterBackstory")],["Allies and organizations",g("Allies","Allies and Organizations")]].filter(x=>x[1]);
-  c.notes=extra.map(x=>x[0]+": "+x[1]).join("\n\n");
-  c.updated=Date.now();
-  return {c:normChar(c),notes:["Level "+c.level+" "+(c.cls||""),"abilities, hit points, armor class and speed"].concat(notes)};
-}
+/* ---------- character sheet PDFs: detect the game, then read everything (the reader is sheetpdf.js, loaded on first use) ---------- */
 async function pdfRunImport(file){
   msg("Reading "+file.name+"...",false);
-  let F; try{F=await dhReadPdfFields(file)}catch(e){msg("That PDF could not be read here.",true);return}
-  if("agility" in F||"class" in F&&"heritage" in F||"heritage" in F){dhRunImport(file);return}
-  if(e5Looks(F)){
-    const r=e5Import(F,ui.camp&&S.campaigns.some(k=>k.id===ui.camp)?ui.camp:""), c=r.c;
-    const old=S.characters.find(x=>x.name===c.name&&!isDh(x)&&!isPf(x));
-    S.characters.push(c); ui.sel=c.id; ui.tab="sheet"; ui.view="sheet"; save();
-    $("#syncOv").hidden=true; renderSheet(); window.scrollTo(0,0);
-    dhToast("<b>Imported "+esc(c.name)+"</b><br><small>"+esc(r.notes.join(" · "))+(old?". You already had a character with this name, so this one was added as a copy.":".")+" PDF sheets do not carry spells, attacks or portraits, and armor class is as printed, so check the sheet over. For a fuller import use the D&D Beyond link above.</small>");
-    return;
-  }
-  const names=Object.keys(F);
-  window.__pdfFields=F;
-  msg(names.length?"This PDF has form fields, but they are not ones Ledger knows ("+names.slice(0,8).join(", ")+(names.length>8?", and "+(names.length-8)+" more":"")+"). Send that PDF to be added.":"This PDF has no fillable fields (it may be flattened or printed), so Ledger cannot read a character from it. In D&D Beyond use the character link above instead, or re-export the fillable PDF.",true);
+  let r;
+  try{
+    if(!window.LedgerSheet){await loadScript("sheetpdf.js");if(!window.LedgerSheet)throw new Error("reader missing")}
+    r=await window.LedgerSheet.run(file,{blankChar,pfBlank,normChar,mkClassRow,mkFeat,mkSpell,parseEquipText,SKILLS,ABIL,loadSpells,pdfLib,uid},ui.camp&&S.campaigns.some(k=>k.id===ui.camp)?ui.camp:"");
+  }catch(e){msg("The PDF reader could not start here: "+(e&&e.message||e),true);return}
+  if(r.err){msg(r.err,true);return}
+  if(r.sys==="dh"){dhRunImport(file);return}
+  const c=r.c, old=S.characters.find(x=>x.name===c.name&&x.system===c.system);
+  S.characters.push(c); if(r.portrait){PORT[c.id]=r.portrait;savePort()}
+  ui.sel=c.id; ui.tab="sheet"; ui.view="sheet"; save();
+  $("#syncOv").hidden=true; renderSheet(); window.scrollTo(0,0);
+  dhToast("<b>Imported "+esc(c.name)+"</b><br><small>Detected: "+esc(r.why)+". "+esc(r.notes.join(" · "))+(old?". You already had a character with this name, so this one was added as a copy.":".")+" Armor class and attack bonuses are as printed on the sheet, so give it a once-over. If the game was guessed wrong, change Rules on the sheet.</small>");
 }
 async function dhRunImport(file){
   const say=t=>{msg(t,false)};
