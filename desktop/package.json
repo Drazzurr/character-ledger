@@ -1,0 +1,24 @@
+{
+  "name": "character-ledger-desktop",
+  "version": "1.0.0",
+  "description": "Character Ledger for Windows",
+  "main": "main.js",
+  "author": "Character Ledger",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.drazzurr.characterledger",
+    "productName": "Character Ledger",
+    "files": ["main.js", "icon.png"],
+    "win": { "target": ["nsis"], "icon": "icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

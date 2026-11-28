@@ -1,0 +1,31 @@
+/* Character Ledger for Windows: a plain window around the live app, so it updates itself like the phone version.
+   Your characters are stored in this app's own profile on your PC. The Sync section moves them between devices. */
+const { app, BrowserWindow, shell, Menu } = require("electron");
+const path = require("path");
+const URL_APP = "https://drazzurr.github.io/character-ledger/";
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+let win;
+function make() {
+  win = new BrowserWindow({
+    width: 1280, height: 860, minWidth: 420, minHeight: 600,
+    backgroundColor: "#e8edeb", title: "Character Ledger", icon: path.join(__dirname, "icon.png"),
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
+  });
+  Menu.setApplicationMenu(null);
+  win.loadURL(URL_APP);
+  /* anything that is not the app opens in the normal browser */
+  const inApp = u => u.startsWith(URL_APP) || u.startsWith("blob:") || u.startsWith("data:");
+  win.webContents.setWindowOpenHandler(({ url }) => { if (!inApp(url)) shell.openExternal(url); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e, url) => { if (!inApp(url)) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.on("did-fail-load", (_e, code, _d, _u, isMain) => {
+    if (isMain && code !== -3) win.loadURL("data:text/html," + encodeURIComponent(
+      "<body style='font-family:system-ui;padding:40px;background:#e8edeb;color:#16302b'><h2>Character Ledger needs the internet the first time it opens.</h2><p>Connect, then press Ctrl+R. After one successful start the app works offline.</p>"));
+  });
+  win.webContents.on("before-input-event", (e, i) => {
+    if (i.type === "keyDown" && i.control && i.key.toLowerCase() === "r") win.reload();
+    if (i.type === "keyDown" && i.key === "F11") win.setFullScreen(!win.isFullScreen());
+  });
+}
+app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(make);
+app.on("window-all-closed", () => app.quit());
