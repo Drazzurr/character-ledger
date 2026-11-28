@@ -34,7 +34,8 @@
       {
         "provider": "github",
         "owner": "Drazzurr",
-        "repo": "character-ledger"
+        "repo": "character-ledger",
+        "releaseType": "release"
       }
     ]
   },
