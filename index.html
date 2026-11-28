@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d6a5e">
+<meta name="theme-color" content="#11141c">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11426,7 +11426,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- updates: check for a new version and install it ---------- */
-const APPV=61; let updMode="";
+const APPV=62; let updMode="";
 async function updCheck(){
   const info=$("#updInfo"),ap=$("#updApply"),bt=$("#updCheck"); if(!info)return;
   ap.hidden=true; updMode=""; bt.disabled=true; info.textContent="Checking for updates...";
