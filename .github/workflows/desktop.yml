@@ -17,7 +17,8 @@ jobs:
         run: |
           npm install
           if ("${{ github.ref }}" -like "refs/tags/desktop-v*") {
-            npm version "${{ github.ref_name }}".Replace("desktop-v","") --no-git-tag-version --allow-same-version
+            $v = "${{ github.ref_name }}".Replace("desktop-v","")
+            npm version $v --no-git-tag-version --allow-same-version
             npm run release
           } else { npm run dist }
         env:
