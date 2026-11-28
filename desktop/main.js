@@ -2,6 +2,7 @@
    Your characters are stored in this app's own profile on your PC. The Sync section moves them between devices. */
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const path = require("path");
+const { autoUpdater } = require("electron-updater");
 const URL_APP = "https://drazzurr.github.io/character-ledger/";
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 let win;
@@ -27,5 +28,14 @@ function make() {
   });
 }
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(make);
+app.whenReady().then(() => {
+  make();
+  /* The app itself updates with the website. This updates the Windows shell: it checks at start and every 6 hours,
+     downloads quietly, and installs the next time you close the app. */
+  if (app.isPackaged) {
+    autoUpdater.autoInstallOnAppQuit = true;
+    const check = () => autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    check(); setInterval(check, 6 * 3600 * 1000);
+  }
+});
 app.on("window-all-closed", () => app.quit());
