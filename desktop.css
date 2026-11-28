@@ -275,3 +275,16 @@ body.desk .grid{gap:16px}
 .clqr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:12px 0}
 #clQrBox{background:#fff;border-radius:10px;padding:6px;width:260px;min-height:260px;color:#111;display:flex;align-items:center;justify-content:center}
 #clQrBox svg{width:100%;height:auto;display:block}
+
+/* ---- sheet: use the width. Panels flow down balanced columns (2 on a normal window, 3 on a big one). ---- */
+body.desk .wrap{container-type:inline-size;container-name:main}
+body.desk #app>.grid{display:block;column-count:1;column-gap:16px}
+body.desk #app>.grid>*{break-inside:avoid;margin:0 0 16px;width:100%}
+body.desk #app>.grid>.span2{column-span:all}
+@container main (min-width:760px){body.desk #app>.grid{column-count:2}}
+@container main (min-width:1280px){body.desk #app>.grid{column-count:3}}
+.dhp{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px!important}
+.dhp .btn{width:100%;min-width:0;min-height:34px!important;height:34px;padding:0!important;flex:none}
+.dib>.dhp{width:100%;align-self:stretch}
+body.desk .top-row,body.desk .ttabs,body.desk .vitals{max-width:none}
+body.desk .top .ttabs{margin-top:6px}

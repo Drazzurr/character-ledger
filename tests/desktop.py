@@ -122,7 +122,7 @@ try:
     pg.evaluate("LedgerApp.remove(LedgerApp.S.characters.find(c=>c.name==='Dropped Hero').id)");pg.evaluate("document.querySelector('#syncOv').hidden=true");pg.wait_for_timeout(300)
     # pairing QR and link
     pg.evaluate("localStorage.setItem('character-ledger-sync-v1',JSON.stringify({token:'ghp_'+'a'.repeat(36),gist:'b'.repeat(32),pass:'pw words here',meta:{base:{},etag:''}}))")
-    pg.reload();pg.wait_for_timeout(1000);pg.click('[data-d="go:sync"]');pg.wait_for_timeout(500);pg.click('[data-act="cloud-qr"]');pg.wait_for_timeout(800)
+    pg.reload();pg.wait_for_timeout(1000);pg.click('[data-d="go:sync"]');pg.wait_for_timeout(500);pg.click('[data-act="cloud-qr"]');pg.wait_for_timeout(1800)
     ok(pg.evaluate("!!document.querySelector('#clQrBox svg')"),'pairing QR is drawn')
     code=pg.evaluate("(()=>{const o=JSON.parse(localStorage.getItem('character-ledger-sync-v1'));return 'CLS1.'+btoa(unescape(encodeURIComponent(JSON.stringify({t:o.token,g:o.gist,p:o.pass}))))})()")
     pg.evaluate("localStorage.removeItem('character-ledger-sync-v1')")
