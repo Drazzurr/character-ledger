@@ -1580,6 +1580,13 @@ select.rk,.row select{background:var(--field);border:1px solid var(--line);borde
 :root[data-skin="modern"] .btn.sm{font-size:13px}
 :root[data-skin="modern"] .chip{background:var(--panel2);border:0;color:var(--muted);box-shadow:none}
 :root[data-skin="modern"] .chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:none}
+:root[data-skin="modern"][data-theme="light"] .chip[aria-pressed="true"]{color:color-mix(in srgb,var(--accent) 76%,#000)}
+:root[data-skin="modern"][data-theme="light"]{--hp:#a3321f}
+:root[data-skin="modern"][data-theme="dark"]{--dmg-fg:color-mix(in srgb,var(--hp) 70%,#fff)}
+:root[data-skin="modern"][data-theme="dark"] .btn.danger{color:color-mix(in srgb,var(--hp) 65%,#fff)}
+:root[data-skin="modern"][data-theme="dark"] .btn.dmg{color:color-mix(in srgb,var(--hp) 70%,#fff)}
+:root[data-skin="modern"][data-theme="light"] .btn.dmg,:root[data-skin="modern"][data-theme="light"] .btn.danger{color:color-mix(in srgb,var(--hp) 80%,#000)}
+:root[data-skin="modern"][data-theme="light"] .hpact .btn:not(.dmg):not(.pri){color:color-mix(in srgb,var(--muted) 70%,#000)}
 :root[data-skin="modern"] .chip.add{border:1px dashed var(--line);background:none}
 :root[data-skin="modern"] .fld input,:root[data-skin="modern"] .fld select,:root[data-skin="modern"] .fld textarea,:root[data-skin="modern"] .cell{background:var(--field);border:1px solid transparent;border-radius:var(--r-sm)}
 :root[data-skin="modern"] .fld input:focus,:root[data-skin="modern"] .fld select:focus,:root[data-skin="modern"] .fld textarea:focus,:root[data-skin="modern"] .cell:focus{border-color:var(--accent);box-shadow:none}
@@ -1609,6 +1616,7 @@ select.rk,.row select{background:var(--field);border:1px solid var(--line);borde
 :root[data-skin="modern"] .sico{background:var(--panel2);border:0;box-shadow:none;color:var(--muted)}
 :root[data-skin="modern"] .listbar .btn.pri,:root[data-skin="modern"] .btns .btn.pri:not(:only-child){background:var(--accent-soft);color:var(--accent)}
 :root[data-skin="modern"] .listbar .btn.pri:hover,:root[data-skin="modern"] .btns .btn.pri:not(:only-child):hover{background:color-mix(in srgb,var(--accent) 22%,var(--panel2))}
+:root[data-skin="modern"][data-theme="light"] .listbar .btn.pri,:root[data-skin="modern"][data-theme="light"] .btns .btn.pri:not(:only-child){color:color-mix(in srgb,var(--accent) 76%,#000)}
 html[data-fx="on"]:root[data-skin="modern"] .pc-lvl b,html[data-fx="on"]:root[data-skin="modern"] .pc-port,html[data-fx="on"]:root[data-skin="modern"] .tt[aria-current="page"],html[data-fx="on"]:root[data-skin="modern"] .hpbar>i{animation:none}
 
 /* ===== Modern v3: view-first sheet, larger scale, grouped rows, floating nav ===== */
@@ -5175,7 +5183,7 @@ function doImport(){
       n.characters.forEach(put);
       if(d.library&&typeof d.library==="object"){
         const L=normLib(d.library); let libAdded=0;
-        ["classes","spells","items","sections"].forEach(k=>L[k].forEach(x=>{if(!LIB[k].some(y=>y.id===x.id)){LIB[k].push(x);libAdded++}}));
+        ["classes","spells","items","sections","dh"].forEach(k=>{LIB[k]=LIB[k]||[];L[k].forEach(x=>{if(!LIB[k].some(y=>y.id===x.id)){LIB[k].push(x);libAdded++}})});
         Object.keys(L.packs||{}).forEach(k=>{if(!LIB.packs[k])LIB.packs[k]=L.packs[k]});if(libAdded){saveLib();note=" Added "+libAdded+" Library "+(libAdded===1?"entry":"entries")+" from the backup."}
       }
     }else if(Array.isArray(d)&&d.length&&d[0]&&d[0].attribs){
