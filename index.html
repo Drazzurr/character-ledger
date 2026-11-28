@@ -3388,7 +3388,7 @@ function setChrome(top,nav,fab){
   $("#top").innerHTML=top; $("#bnav").innerHTML=nav;
   const f=$("#fab"); f.innerHTML=fab||""; f.hidden=!fab;
 }
-const HOMENAV=[["home","Characters","users","nav-home"],["lib","Library","book","lib-open"],["sync","Sync","swap","sync-open"],["theme","Themes","palette","theme-open"]];
+const HOMENAV=[["home","Characters","users","nav-home"],["lib","Library","book","lib-open"],["sync","Import/Sync","swap","sync-open"],["theme","Themes","palette","theme-open"]];
 const AVC=["#2e5d55","#4b3a6b","#6b4a2a","#2f4a6b","#6b2f3f","#4a5a2a"];
 const hpPct=c=>c.hpMax>0?Math.max(0,Math.min(100,num(c.hp)/num(c.hpMax)*100)):0;
 const subOf=c=>[c.race,c.cls&&(c.cls+" "+num(c.level,1)),isPf(c)?"PF2e":isDh(c)?"Daggerheart":c.rules==="2024"?"5.5e":"5e"].filter(Boolean).join(" \u00b7 ");
